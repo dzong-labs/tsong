@@ -230,7 +230,11 @@ wa-details.dz-row::part(summary) { flex: 1 1 auto; min-width: 0; }
 .dz-rotation-key .today, .dz-rotation .today { stroke: var(--wa-color-text-quiet); stroke-width: 1; }
 
 /* Native inputs Web Awesome styles: a token box and a route picker. */
-.dz-memo { inline-size: 100%; box-sizing: border-box; min-block-size: 6rem; font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); }
+.dz-memo { inline-size: 100%; box-sizing: border-box; min-block-size: 6rem; resize: vertical; font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); line-height: 1.6;
+  color: var(--wa-color-text-normal); background: var(--wa-form-control-background-color); border: var(--wa-form-control-border-width) var(--wa-form-control-border-style) var(--wa-form-control-border-color);
+  border-radius: var(--wa-form-control-border-radius); padding: var(--wa-space-s) var(--wa-space-m); }
+.dz-memo:focus-visible { outline: var(--wa-focus-ring); outline-offset: var(--wa-focus-ring-offset); }  /* a native textarea dressed as a Web Awesome control */
+.dz-label { display: block; margin-block-end: var(--wa-space-2xs); }
 .dz-pre { margin: 0; font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ---------- filter ---------- */
@@ -291,3 +295,7 @@ details.dz-nav-group::details-content { padding-block-start: 0; }
 .dz-signin-panel { flex: 0 1 360px; min-width: 0; }
 .dz-wordmark { display: block; font-family: var(--dz-display); font-weight: var(--dz-display-weight); line-height: 0.9; letter-spacing: -0.04em; font-size: clamp(72px, 12vw, 168px); }
 .dz-wordmark-sub { display: block; font-family: var(--dz-display); font-weight: var(--dz-display-weight); font-size: clamp(28px, 3vw, 40px); color: var(--wa-color-text-quiet); margin-block-start: var(--wa-space-s); }
+
+/* ---------- sticker sheet ---------- */
+/* The frame around one component in the Dzong Design previews. */
+.dz-sticker { padding: var(--wa-space-xl) var(--wa-space-2xl); }
