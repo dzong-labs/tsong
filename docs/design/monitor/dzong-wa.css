@@ -93,6 +93,10 @@ body { margin: 0; background: var(--dz-surface); }
 .dz-mark-clear { color: var(--dz-signal-clear); }
 
 .dz-mark-space { display: inline-block; inline-size: 1em; }
+/* Mark sizes: large on its own, medium beside a heading, small inline in dense rows. */
+.dz-mark-size-l { font-size: 28px; }
+.dz-mark-size-m { font-size: 17px; }
+.dz-mark-size-s { font-size: 12px; }
 
 /* A mark beside a title and its lines. */
 .dz-item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--wa-space-s); align-items: start; }
