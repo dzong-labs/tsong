@@ -200,7 +200,7 @@
       "is_interactive": true,
       "title": "help",
       "w": 1920,
-      "x": 22688,
+      "x": 20688,
       "y": 600
     },
     "WaHome.dc.html": {
@@ -261,20 +261,12 @@
       "x": 16688,
       "y": 600
     },
-    "WaStatusObjectives.dc.html": {
-      "h": 600,
+    "WaStatusSignals.dc.html": {
+      "h": 1744,
       "is_interactive": true,
-      "title": "status - objectives",
+      "title": "status - objectives and signals",
       "w": 1920,
       "x": 18688,
-      "y": 600
-    },
-    "WaStatusSignals.dc.html": {
-      "h": 1344,
-      "is_interactive": true,
-      "title": "status - signals",
-      "w": 1920,
-      "x": 20688,
       "y": 600
     },
     "WaTrust.dc.html": {
@@ -337,7 +329,6 @@
     "WaHelp.dc.html",
     "WaSignIn.dc.html",
     "WaRoutesConfig.dc.html",
-    "WaStatusObjectives.dc.html",
     "WaStatusSignals.dc.html",
     "DzToolbar.dc.html",
     "DzFilter.dc.html"

@@ -12,6 +12,6 @@ A design draft for the Tsong monitor, the read-only console that follows the hub
 
 ## Menu
 
-home, alerts, pinned (explain), activity (watch, routes, callers), config (trust, keys, routes, explain, revisions), status (health, objectives, signals), help.
+home, alerts, pinned (explain), activity (watch, routes, callers), config (trust, keys, routes, explain, revisions), status (health, objectives and signals), help.
 
 Keys, routes config, explain, revisions and help are still placeholders.

@@ -44,7 +44,6 @@
 <sc-if value="{{show.revisions}}" hint-placeholder-val="{{ false }}"><dc-import name="WaConfig" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.routeConfig}}" hint-placeholder-val="{{ false }}"><dc-import name="WaRoutesConfig" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.status}}" hint-placeholder-val="{{ false }}"><dc-import name="WaStatus" hint-size="100%,600px"></dc-import></sc-if>
-<sc-if value="{{show.statusObjectives}}" hint-placeholder-val="{{ false }}"><dc-import name="WaStatusObjectives" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.statusSignals}}" hint-placeholder-val="{{ false }}"><dc-import name="WaStatusSignals" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.help}}" hint-placeholder-val="{{ false }}"><dc-import name="WaHelp" hint-size="100%,600px"></dc-import></sc-if>
 </main>
@@ -52,7 +51,7 @@
 </wa-page>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["home","alerts","watch","routes","callers","trust","keys","route-config","explain","revisions","status","status-objectives","status-signals","help"],"default":"home"},"showBanner":{"editor":"boolean","default":false},"$preview":{"width":1920,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["home","alerts","watch","routes","callers","trust","keys","route-config","explain","revisions","status","status-signals","help"],"default":"home"},"showBanner":{"editor":"boolean","default":false},"$preview":{"width":1920,"height":900}}'>
 class Component extends DCLogic {
 constructor(props) {
 super(props);
@@ -71,11 +70,10 @@ keys: { name: 'keys', title: 'keys' },
 explain: { name: 'explain', title: 'explain' },
 revisions: { name: 'revisions', title: 'config revisions' },
 status: { name: 'health', title: 'health' },
-'status-objectives': { name: 'objectives', title: 'objectives', show: 'statusObjectives' },
-'status-signals': { name: 'signals', title: 'signals', show: 'statusSignals' },
+'status-signals': { name: 'objectives and signals', title: 'objectives and signals', show: 'statusSignals' },
 help: { name: 'help', title: 'help' },
 };
-const layout = ['home', 'alerts', { group: 'pinned', items: ['explain'] }, { group: 'activity', items: ['watch', 'routes', 'callers'] }, { group: 'config', items: ['trust', 'keys', 'route-config', 'explain', 'revisions'] }, { group: 'status', items: ['status', 'status-objectives', 'status-signals'] }, 'help'];
+const layout = ['home', 'alerts', { group: 'pinned', items: ['explain'] }, { group: 'activity', items: ['watch', 'routes', 'callers'] }, { group: 'config', items: ['trust', 'keys', 'route-config', 'explain', 'revisions'] }, { group: 'status', items: ['status', 'status-signals'] }, 'help'];
 const at = this.state.at || this.props.current || 'home';
 const current = pages[at] ? at : 'home';
 const go = (name) => (e) => { e?.preventDefault?.(); this.setState({ at: name }); };
