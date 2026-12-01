@@ -151,6 +151,9 @@ wa-details.dz-row::part(summary) { flex: 1 1 auto; min-width: 0; }
 .dz-tbody .dz-tr:nth-child(odd) { background: var(--dz-well); }
 .dz-sub { margin-inline-start: calc(1em + var(--wa-space-xs)); }  /* a second line under an outcome, aligned past its mark */
 .dz-cols-subjects .dz-tr { grid-template-columns: minmax(0, 1fr) 9rem 7rem 7rem 10rem; }
+.dz-cols-keys .dz-tr { grid-template-columns: 7rem 10rem 8rem 14rem minmax(0, 1fr); }  /* algorithm, kid, created, expires, state */
+.dz-with-mark { display: inline-flex; align-items: baseline; gap: var(--wa-space-xs); }
+.dz-with-mark > .dz-mark { align-self: center; margin-block-start: 0; }
 .dz-cols-clients .dz-tr { grid-template-columns: minmax(0, 1fr) 9rem 7rem 7rem; }
 
 
@@ -211,12 +214,13 @@ wa-details.dz-row::part(summary) { flex: 1 1 auto; min-width: 0; }
 .dz-rotation { display: block; inline-size: 100%; }
 .dz-rotation .label { fill: var(--wa-color-text-normal); font-family: var(--wa-font-family-code); font-size: 13px; }
 .dz-rotation .month { fill: var(--wa-color-text-quiet); font-size: 12px; }
-.dz-rotation .signs { fill: var(--wa-color-text-normal); }
-.dz-rotation .verify { fill: var(--wa-color-neutral-fill-normal); }
-.dz-rotation .expiring { fill: var(--dz-signal-warning); }
+.dz-rotation-key { inline-size: 20px; block-size: 12px; flex: none; }
+.dz-rotation-key .signs, .dz-rotation .signs { fill: var(--wa-color-text-normal); }
+.dz-rotation .verify, .dz-rotation-key .verify { fill: none; stroke: var(--wa-color-text-normal); stroke-width: 1.5; }  /* hollow: told from signing by shape, not colour */
+.dz-rotation-key .expiring, .dz-rotation .expiring { fill: var(--dz-signal-warning); }
 .dz-rotation .next { fill: none; stroke: var(--wa-color-text-quiet); stroke-dasharray: 4 3; }
 .dz-rotation .next-label { fill: var(--wa-color-text-quiet); font-size: 12px; }
-.dz-rotation .today { stroke: var(--wa-color-text-quiet); stroke-width: 1; }
+.dz-rotation-key .today, .dz-rotation .today { stroke: var(--wa-color-text-quiet); stroke-width: 1; }
 
 /* Native inputs Web Awesome styles: a token box and a route picker. */
 .dz-memo { inline-size: 100%; box-sizing: border-box; min-block-size: 6rem; font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); }

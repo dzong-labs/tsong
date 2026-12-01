@@ -6,19 +6,136 @@
 <script src="./support.js"></script>
 <link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
 <link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 </helmet>
 <div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
-<p>[KEYS CONTENT]</p>
+<div class="wa-stack wa-gap-xl">
+
+<p class="dz-prose">Tsong signs every token it mints with the active key for the route's algorithm. There is one active key per algorithm. ES256 is the default.</p>
+
+<wa-card>
+<div slot="header"><h2 class="dz-card-title">signing keys</h2></div>
+<div class="dz-table dz-table-lined dz-cols-keys" role="table" aria-label="Signing keys">
+<div class="dz-tr dz-thead" role="row"><span role="columnheader">algorithm</span><span role="columnheader">kid</span><span role="columnheader">created</span><span role="columnheader">expires</span><span role="columnheader">state</span></div>
+<div class="dz-tbody" role="rowgroup">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="3">
+<div class="dz-tr {{k.cls}}" role="row">
+<span role="rowheader" class="dz-strong">{{k.alg}}</span>
+<span role="cell" class="dz-code">{{k.kid}}</span>
+<span role="cell">{{k.created}}</span>
+<span role="cell"><span class="dz-with-mark"><sc-if value="{{k.expiring}}" hint-placeholder-val="{{ false }}"><span class="dz-mark dz-mark-warning"><wa-icon src="{{warningIcon}}" label="warning"></wa-icon></span></sc-if><span>{{k.expires}}</span></span></span>
+<span role="cell">{{k.state}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</wa-card>
+
+<wa-card>
+<div class="dz-card-sections">
+<section class="wa-stack wa-gap-m" aria-labelledby="jwks-title">
+<div class="wa-stack wa-gap-3xs"><h2 id="jwks-title" class="dz-card-title">jwks, served now</h2><span class="dz-code dz-quiet">GET /.well-known/jwks.json</span></div>
+<dl class="dz-fields dz-fields-keys"><dt>kid</dt><dd>use</dd><sc-for list="{{jwks}}" as="j" hint-placeholder-count="3"><dt>{{j.kid}}</dt><dd class="{{j.cls}}">{{j.use}}</dd></sc-for></dl>
+</section>
+<section class="wa-stack wa-gap-m" aria-labelledby="discovery-title">
+<div class="wa-stack wa-gap-3xs"><h2 id="discovery-title" class="dz-card-title">discovery, served now</h2><span class="dz-code dz-quiet">GET /.well-known/oauth-authorization-server</span></div>
+<dl class="dz-fields dz-fields-code"><sc-for list="{{discovery}}" as="d" hint-placeholder-count="4"><dt>{{d.name}}</dt><dd>{{d.value}}</dd></sc-for></dl>
+</section>
+</div>
+</wa-card>
+
+<wa-card>
+<div slot="header" class="wa-split dz-baseline">
+<h2 class="dz-card-title">rotation timeline</h2>
+<div class="wa-cluster wa-gap-m wa-caption-m dz-quiet">
+<span class="dz-legend"><svg class="dz-rotation-key" viewBox="0 0 20 12" aria-hidden="true"><rect class="signs" x="0" y="0" width="20" height="12"></rect></svg>signs</span>
+<span class="dz-legend"><svg class="dz-rotation-key" viewBox="0 0 20 12" aria-hidden="true"><rect class="verify" x="1" y="1" width="18" height="10"></rect></svg>verify only</span>
+<span class="dz-legend"><svg class="dz-rotation-key" viewBox="0 0 20 12" aria-hidden="true"><rect class="expiring" x="0" y="0" width="20" height="12"></rect></svg>expiring, no successor</span>
+<span class="dz-legend"><svg class="dz-rotation-key" viewBox="0 0 20 12" aria-hidden="true"><line class="today" x1="10" y1="0" x2="10" y2="12"></line></svg>today, {{today}}</span>
+</div>
+</div>
+<div class="wa-stack wa-gap-m">
+<svg class="dz-rotation" viewBox="0 0 1350 {{svgHeight}}" role="img" aria-label="Signing key rotation, August to February">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="7"><text class="month" x="{{m.x}}" y="14">{{m.name}}</text></sc-for>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<g>
+<title>{{r.summary}}</title>
+<text class="{{r.labelCls}}" x="0" y="{{r.textY}}">{{r.label}}</text>
+<sc-for list="{{r.spans}}" as="s" hint-placeholder-count="2"><rect class="{{s.cls}}" x="{{s.x}}" y="{{s.y}}" width="{{s.w}}" height="{{s.h}}"></rect></sc-for>
+<sc-if value="{{r.note}}" hint-placeholder-val="{{ false }}"><text class="next-label" x="{{r.noteX}}" y="{{r.textY}}">{{r.note}}</text></sc-if>
+</g>
+</sc-for>
+<line class="today" x1="{{todayX}}" y1="22" x2="{{todayX}}" y2="{{svgHeight}}"></line>
+</svg>
+<a href="#help" onClick="{{goHelp}}">how to rotate a signing key</a>
+</div>
+</wa-card>
+
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"onGo":{"editor":null},"$preview":{"width":1920,"height":960}}'>
 class Component extends DCLogic {
+go(e, name) {
+if (this.props.onGo) {
+e?.preventDefault?.();
+this.props.onGo(name);
+}
+}
 renderVals() {
-return {};
+// The axis runs from 1 August to 1 March: 212 days across the bar area.
+const left = 170, width = 1180, days = 212;
+const x = (d) => +(left + (width * d) / days).toFixed(1);
+const day = (iso) => Math.round((Date.parse(iso) - Date.parse('2026-08-01')) / 86400000);
+const today = '2026-11-23';
+const rowY = (i) => 32 + i * 36;
+const bar = (cls, from, to, i) => {
+const verify = cls === 'verify';
+return { cls, x: x(day(from)) + (verify ? 0.75 : 0), y: rowY(i) + 6 + (verify ? 0.75 : 0), w: Math.max(1, x(day(to)) - x(day(from)) - (verify ? 1.5 : 0)).toFixed(1), h: verify ? 10.5 : 12 };
+};
+const rows = [
+{ label: 'es256-2026-08', summary: 'es256-2026-08 signed from 3 August to 2 November, then verify only until 30 November', spans: (i) => [bar('signs', '2026-08-03', '2026-11-02', i), bar('verify', '2026-11-02', '2026-11-30', i)] },
+{ label: 'es256-2026-11', summary: 'es256-2026-11 signs from 2 November until 2 February', spans: (i) => [bar('signs', '2026-11-02', '2027-02-02', i)] },
+{ label: 'rs256-2026-05', summary: 'rs256-2026-05 signs until 29 November, 6 days from today, with no successor', spans: (i) => [bar('signs', '2026-08-01', today, i), bar('expiring', today, '2026-11-29', i)], note: 'expires 2026-11-29, in 6 days', noteAt: '2026-12-02' },
+{ label: 'next RS256', quiet: true, summary: 'no RS256 successor created yet', spans: (i) => [bar('next', '2026-11-29', '2027-02-01', i)], note: 'not created yet', noteAt: '2026-12-02' },
+].map((r, i) => ({
+label: r.label, summary: r.summary, labelCls: r.quiet ? 'next-label' : 'label',
+textY: rowY(i) + 16, spans: r.spans(i),
+note: r.note || '', noteX: r.noteAt ? x(day(r.noteAt)) : 0,
+}));
+// The dashed box for a key not yet created is a little taller than a bar.
+rows[3].spans[0].y -= 3; rows[3].spans[0].h = 18;
+const months = [['Aug', '2026-08-01'], ['Sep', '2026-09-01'], ['Oct', '2026-10-01'], ['Nov', '2026-11-01'], ['Dec', '2026-12-01'], ['Jan', '2027-01-01'], ['Feb', '2027-02-01']].map(([name, iso]) => ({ name, x: x(day(iso)) }));
+const warningIcon = '/_blob/541250f3eeefcb2b7972b49433a5389b';
+return {
+warningIcon,
+keys: [
+{ alg: 'ES256', kid: 'es256-2026-11', created: '2026-11-02', expires: '2027-02-02', state: 'active · default', expiring: false, cls: '' },
+{ alg: 'RS256', kid: 'rs256-2026-05', created: '2026-05-29', expires: '2026-11-29, in 6 days', state: 'active · no successor yet', expiring: true, cls: '' },
+{ alg: 'ES256', kid: 'es256-2026-08', created: '2026-08-03', expires: '2026-11-30', state: 'retired 2026-11-02 · published, not used to sign', expiring: false, cls: 'dz-quiet' },
+],
+jwks: [
+{ kid: 'es256-2026-11', use: 'ES256 · signs now', cls: '' },
+{ kid: 'rs256-2026-05', use: 'RS256 · signs now', cls: '' },
+{ kid: 'es256-2026-08', use: 'ES256 · verify only, until 2026-11-30', cls: 'dz-quiet' },
+],
+discovery: [
+{ name: 'issuer', value: 'https://tsong.example.com' },
+{ name: 'token_endpoint', value: 'https://tsong.example.com/token' },
+{ name: 'jwks_uri', value: 'https://tsong.example.com/.well-known/jwks.json' },
+{ name: 'grant_types', value: 'urn:ietf:params:oauth:grant-type:token-exchange' },
+],
+today,
+months,
+rows,
+todayX: x(day(today)),
+svgHeight: rowY(rows.length) + 4,
+goHelp: (e) => this.go(e, 'help'),
+};
 }
 }
 </script>

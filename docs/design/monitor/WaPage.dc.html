@@ -38,7 +38,7 @@
 <sc-if value="{{show.watch}}" hint-placeholder-val="{{ false }}"><dc-import name="WaWatch" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.routes}}" hint-placeholder-val="{{ false }}"><dc-import name="WaRoutes" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.trust}}" hint-placeholder-val="{{ false }}"><dc-import name="WaTrust" hint-size="100%,600px"></dc-import></sc-if>
-<sc-if value="{{show.keys}}" hint-placeholder-val="{{ false }}"><dc-import name="WaKeys" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.keys}}" hint-placeholder-val="{{ false }}"><dc-import name="WaKeys" on-go="{{goTo}}" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.explain}}" hint-placeholder-val="{{ false }}"><dc-import name="WaExplain" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.callers}}" hint-placeholder-val="{{ false }}"><dc-import name="WaCallers" hint-size="100%,600px"></dc-import></sc-if>
 <sc-if value="{{show.revisions}}" hint-placeholder-val="{{ false }}"><dc-import name="WaConfig" hint-size="100%,600px"></dc-import></sc-if>
