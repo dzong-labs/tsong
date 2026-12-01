@@ -30,7 +30,7 @@
   --dz-stat-size: 40px;        /* Metro's stat value */
   --dz-spark-height: 40px;
   --dz-icon-glyph: #fff;      /* the "!", "i" and check inside the signal marks */
-  --dz-yellow: #F2C200;       /* Metro's caution yellow: warnings, degraded, numbers off their usual */
+  --dz-yellow: #FFC107;       /* the warning yellow: warnings, degraded, numbers off their usual */
 }
 
 .wa-theme-default.wa-dark {
