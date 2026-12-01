@@ -18,6 +18,22 @@
       "x": 501,
       "y": -2678
     },
+    "DzFilter.dc.html": {
+      "h": 480,
+      "is_interactive": true,
+      "title": "component - filter",
+      "w": 1400,
+      "x": -1832,
+      "y": 2000
+    },
+    "DzToolbar.dc.html": {
+      "h": 96,
+      "is_interactive": true,
+      "title": "component - list toolbar",
+      "w": 1400,
+      "x": -3312,
+      "y": 2000
+    },
     "OrigTsongRoute-eeu7.dc.html": {
       "h": 1000,
       "is_interactive": true,
@@ -184,7 +200,7 @@
       "is_interactive": true,
       "title": "help",
       "w": 1920,
-      "x": 24688,
+      "x": 22688,
       "y": 600
     },
     "WaHome.dc.html": {
@@ -250,7 +266,7 @@
       "is_interactive": true,
       "title": "status - objectives",
       "w": 1920,
-      "x": 20688,
+      "x": 18688,
       "y": 600
     },
     "WaStatusSignals.dc.html": {
@@ -258,7 +274,7 @@
       "is_interactive": true,
       "title": "status - signals",
       "w": 1920,
-      "x": 22688,
+      "x": 20688,
       "y": 600
     },
     "WaTrust.dc.html": {
@@ -276,22 +292,6 @@
       "w": 1920,
       "x": 688,
       "y": 600
-    },
-    "DzToolbar.dc.html": {
-      "x": -3312,
-      "y": 2000,
-      "w": 1400,
-      "h": 96,
-      "is_interactive": true,
-      "title": "component - list toolbar"
-    },
-    "DzFilter.dc.html": {
-      "x": -1832,
-      "y": 2000,
-      "w": 1400,
-      "h": 480,
-      "is_interactive": true,
-      "title": "component - filter"
     }
   },
   "createdOnFiles": {
