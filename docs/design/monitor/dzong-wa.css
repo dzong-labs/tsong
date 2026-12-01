@@ -185,13 +185,16 @@ wa-details.dz-row::part(summary) { flex: 1 1 auto; min-width: 0; }
 
 /* ---------- status and time ---------- */
 /* A 24-hour health grid: name, version, then one cell per hour. State is a class, never a colour value. */
-.dz-hours { display: grid; grid-template-columns: 9rem 5rem repeat(24, minmax(0, 1fr)); gap: var(--wa-space-3xs); align-items: center; }
-.dz-hours-head { color: var(--wa-color-text-quiet); font-size: var(--wa-font-size-xs); }
-.dz-cell { block-size: 1.25rem; border-radius: var(--wa-border-radius-s); background: var(--wa-color-success-fill-normal); }
-.dz-cell-warn { background: var(--dz-signal-warning); }
-.dz-cell-down { background: var(--dz-signal-alert-red); }
+/* The hourly health grid: a small neutral square for a normal hour, the warning mark for degraded,
+   the down mark for an outage. Colour appears only when something is wrong. */
+.dz-hours { display: grid; grid-template-columns: 9rem 6rem repeat(24, minmax(0, 1fr)); gap: var(--wa-space-s) var(--wa-space-3xs); align-items: center; }
+.dz-hours-head { color: var(--wa-color-text-quiet); font-size: var(--wa-font-size-s); }
+.dz-hours-hour { text-align: center; }
+.dz-hours-service { font-weight: var(--wa-font-weight-semibold); }
+.dz-cell { display: flex; justify-content: center; align-items: center; }
+.dz-cell > .dz-mark { margin-block-start: 0; }
+.dz-dot { display: inline-block; inline-size: 6px; block-size: 6px; background: var(--wa-color-text-quiet); }
 .dz-legend { display: inline-flex; align-items: center; gap: var(--wa-space-xs); }
-.dz-legend > .dz-cell { inline-size: 1.25rem; }
 
 /* A day strip under an incident: the whole day as a track, the incident's span lit, a tick at now. */
 .dz-daybar { display: block; inline-size: 100%; block-size: 0.75rem; }

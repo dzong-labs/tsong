@@ -18,18 +18,18 @@
 <div slot="header" class="wa-split dz-baseline">
 <h2 class="dz-card-title">the last 24 hours</h2>
 <div class="wa-cluster wa-gap-m wa-caption-m dz-quiet">
-<span class="dz-legend"><span class="dz-cell"></span>serving</span>
-<span class="dz-legend"><span class="dz-cell dz-cell-warn"></span>degraded</span>
-<span class="dz-legend"><span class="dz-cell dz-cell-down"></span>down</span>
+<span class="dz-legend"><span class="dz-dot"></span>serving</span>
+<span class="dz-legend"><span class="dz-mark dz-mark-warning"><wa-icon src="{{icons.warning}}"></wa-icon></span>degraded</span>
+<span class="dz-legend"><span class="dz-mark dz-mark-down"><wa-icon src="{{icons.down}}"></wa-icon></span>down</span>
 </div>
 </div>
 <div class="wa-stack wa-gap-m">
 <div class="dz-hours" role="table" aria-label="Service health by hour, the last 24 hours">
 <span class="dz-hours-head" role="columnheader">service</span><span class="dz-hours-head" role="columnheader">version</span>
-<sc-for list="{{hours}}" as="h" hint-placeholder-count="24"><span class="dz-hours-head" role="columnheader">{{h.label}}</span></sc-for>
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="24"><span class="dz-hours-head dz-hours-hour" role="columnheader">{{h.label}}</span></sc-for>
 <sc-for list="{{services}}" as="svc" hint-placeholder-count="6">
-<span role="rowheader">{{svc.name}}</span><span class="dz-quiet wa-caption-m">{{svc.version}}</span>
-<sc-for list="{{svc.cells}}" as="cell" hint-placeholder-count="24"><span class="dz-cell {{cell.cls}}" role="cell" title="{{cell.label}}" aria-label="{{cell.label}}"></span></sc-for>
+<span role="rowheader" class="dz-hours-service">{{svc.name}}</span><span class="dz-code dz-quiet">{{svc.version}}</span>
+<sc-for list="{{svc.cells}}" as="cell" hint-placeholder-count="24"><span class="dz-cell" role="cell" title="{{cell.label}}"><sc-if value="{{cell.ok}}" hint-placeholder-val="{{ true }}"><span class="dz-dot" role="img" aria-label="{{cell.label}}"></span></sc-if><sc-if value="{{cell.bad}}" hint-placeholder-val="{{ false }}"><span class="dz-mark dz-mark-{{cell.mark}}"><wa-icon src="{{cell.icon}}" label="{{cell.label}}"></wa-icon></span></sc-if></span></sc-for>
 </sc-for>
 </div>
 <p class="wa-caption-m dz-quiet dz-prose">Listeners on every replica: gateway, token endpoint, admin (<span class="dz-code">/metrics</span>, <span class="dz-code">/status</span>) and health. The entra and okta rows show whether Tsong can reach each issuer's JWKS.</p>
@@ -65,21 +65,22 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1640}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1704}}'>
 class Component extends DCLogic {
 renderVals() {
 const hours = [];
 for (let i = 0; i < 24; i++) hours.push(String((13 + i) % 24).padStart(2, '0'));
+const icons = { alert: '/_blob/ab3164adec04b74355f79bd8080a032d', warning: '/_blob/541250f3eeefcb2b7972b49433a5389b', notice: '/_blob/a6971e3daaccbf5c7eea287fb5822ee9', clear: '/_blob/8349fce849a8a70fa3ff62e5fea7eefc', down: '/_blob/3c8e2c87e228b280b6ee39e337d58e7a' };
 const row = (name, version, at) => ({
 name, version,
 cells: hours.map((hour, i) => {
 const state = at(i);
 const word = state === 'down' ? 'down' : state === 'warn' ? 'degraded' : 'serving';
-return { cls: state === 'down' ? 'dz-cell-down' : state === 'warn' ? 'dz-cell-warn' : '', label: name + ' at ' + hour + ':00, ' + word };
+const bad = state !== 'ok';
+return { ok: !bad, bad, mark: state === 'down' ? 'down' : 'warning', icon: state === 'down' ? icons.down : icons.warning, label: name + ' at ' + hour + ':00, ' + word };
 }),
 });
 const always = () => 'ok';
-const icons = { alert: '/_blob/ab3164adec04b74355f79bd8080a032d', warning: '/_blob/541250f3eeefcb2b7972b49433a5389b', notice: '/_blob/a6971e3daaccbf5c7eea287fb5822ee9', clear: '/_blob/8349fce849a8a70fa3ff62e5fea7eefc' };
 const words = { alert: 'alert', warning: 'warning', notice: 'notice', clear: 'resolved' };
 const hr = (t) => { const [h, m] = t.split(':').map(Number); return (h + m / 60) * 10; };
 const item = (mark, title, when, body, from, to, open, today) => ({
@@ -89,7 +90,8 @@ spanCls: open ? (mark === 'alert' ? 'span-alert' : 'span-open') : 'span-resolved
 stripLabel: from !== null ? (open ? 'from ' + from + ', still open' : from + ' to ' + to) : '',
 });
 return {
-hours: hours.map((h, i) => ({ label: i % 6 === 0 ? h : '' })),
+icons,
+hours: hours.map((h) => ({ label: h })),
 services: [
 row('gateway', '0.6.1', (i) => (i === 14 ? 'warn' : 'ok')),
 row('token endpoint', '0.6.1', (i) => (i === 14 ? 'warn' : 'ok')),
