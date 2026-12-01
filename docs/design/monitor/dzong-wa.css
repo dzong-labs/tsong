@@ -57,6 +57,12 @@
 .wa-theme-default.wa-dark wa-card {
   --wa-color-surface-default: var(--dz-well);
 }
+/* Callouts (status line, verdict) are panels too: the panel's fill and border; only the mark carries the colour. */
+.wa-theme-default.wa-dark wa-callout {
+  background-color: var(--dz-well);
+  border-color: var(--wa-color-surface-border);
+  color: var(--wa-color-text-normal);
+}
 
 /* ---------- base ---------- */
 body { margin: 0; background: var(--dz-surface); }
