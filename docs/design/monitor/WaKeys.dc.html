@@ -60,7 +60,7 @@
 </div>
 <div class="wa-stack wa-gap-m">
 <svg class="dz-rotation" viewBox="0 0 1350 {{svgHeight}}" role="img" aria-label="Signing key rotation, August to February">
-<sc-for list="{{months}}" as="m" hint-placeholder-count="7"><text class="month" x="{{m.x}}" y="14">{{m.name}}</text></sc-for>
+<sc-for list="{{months}}" as="m" hint-placeholder-count="7"><line class="month-tick" x1="{{m.x}}" y1="22" x2="{{m.x}}" y2="{{svgHeight}}"></line><text class="month" x="{{m.x}}" y="16">{{m.name}}</text></sc-for>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
 <g>
 <title>{{r.summary}}</title>

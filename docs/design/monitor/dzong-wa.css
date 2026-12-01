@@ -30,6 +30,7 @@
   --dz-stat-size: 40px;        /* Metro's stat value */
   --dz-spark-height: 40px;
   --dz-icon-glyph: #fff;      /* the "!", "i" and check inside the signal marks */
+  --dz-yellow: #F2C200;       /* Metro's caution yellow: warnings, degraded, numbers off their usual */
 }
 
 .wa-theme-default.wa-dark {
@@ -41,10 +42,15 @@
   --wa-color-text-quiet: var(--dz-ink-muted);
   --dz-signal-alert: var(--wa-color-danger-fill-loud);    /* alert: red triangle, point up */
   --dz-signal-alert-red: var(--wa-color-danger-fill-loud); /* down, refused */
-  --dz-signal-warning: var(--wa-color-warning-fill-loud); /* warning: yellow yield sign, point down */
+  /* Web Awesome's warning variant (badges, callouts) wears the same yellow. */
+  --wa-color-warning-fill-loud: var(--dz-yellow);
+  --wa-color-warning-on-loud: var(--dz-surface);
+  --wa-color-warning-border-loud: var(--dz-yellow);
+  --wa-color-warning-on-quiet: var(--dz-yellow);
+  --dz-signal-warning: var(--dz-yellow); /* warning: yellow yield sign, point down */
   --dz-signal-notice: var(--wa-color-brand-fill-loud);
   --dz-signal-clear: var(--wa-color-success-fill-loud);
-  --dz-off-baseline: var(--wa-color-warning-on-quiet); /* a number off its usual */
+  --dz-off-baseline: var(--dz-yellow); /* a number off its usual */
 }
 
 /* Panels sit in wells. */
@@ -82,7 +88,7 @@ body { margin: 0; background: var(--dz-surface); }
 .dz-mark { display: inline-flex; margin-block-start: 0.2em; }
 .dz-mark-alert, .dz-mark-critical { color: var(--dz-signal-alert); }
 .dz-mark-down { color: var(--dz-signal-alert-red); }
-.dz-mark-warning { color: var(--dz-signal-warning); }
+.dz-mark-warning { color: var(--dz-signal-warning); --dz-icon-glyph: var(--dz-surface); }  /* a dark "!" reads on yellow; white does not */
 .dz-mark-notice, .dz-mark-anomaly { color: var(--dz-signal-notice); }
 .dz-mark-clear { color: var(--dz-signal-clear); }
 
@@ -212,14 +218,15 @@ wa-details.dz-row::part(summary) { flex: 1 1 auto; min-width: 0; }
 
 /* A key rotation timeline (SVG; geometry in attributes, colour in classes). */
 .dz-rotation { display: block; inline-size: 100%; }
-.dz-rotation .label { fill: var(--wa-color-text-normal); font-family: var(--wa-font-family-code); font-size: 13px; }
-.dz-rotation .month { fill: var(--wa-color-text-quiet); font-size: 12px; }
+.dz-rotation .label { fill: var(--wa-color-text-normal); font-family: var(--wa-font-family-code); font-size: 14px; }
+.dz-rotation .month { fill: var(--wa-color-text-quiet); font-size: 15px; }
+.dz-rotation .month-tick { stroke: var(--wa-color-surface-border); stroke-width: 1; }  /* where each month starts */
 .dz-rotation-key { inline-size: 20px; block-size: 12px; flex: none; }
 .dz-rotation-key .signs, .dz-rotation .signs { fill: var(--wa-color-text-normal); }
 .dz-rotation .verify, .dz-rotation-key .verify { fill: none; stroke: var(--wa-color-text-normal); stroke-width: 1.5; }  /* hollow: told from signing by shape, not colour */
 .dz-rotation-key .expiring, .dz-rotation .expiring { fill: var(--dz-signal-warning); }
 .dz-rotation .next { fill: none; stroke: var(--wa-color-text-quiet); stroke-dasharray: 4 3; }
-.dz-rotation .next-label { fill: var(--wa-color-text-quiet); font-size: 12px; }
+.dz-rotation .next-label { fill: var(--wa-color-text-quiet); font-size: 14px; }
 .dz-rotation-key .today, .dz-rotation .today { stroke: var(--wa-color-text-quiet); stroke-width: 1; }
 
 /* Native inputs Web Awesome styles: a token box and a route picker. */
