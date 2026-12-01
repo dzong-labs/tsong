@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong signals content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-2xl">
+<dc-import name="DzToolbar" groups="{{toolbarGroups}}" filterable="{{ false }}" on-pick="{{pick}}" hint-size="100%,40px"></dc-import>
+<sc-for list="{{components}}" as="comp" hint-placeholder-count="4">
+<section class="wa-stack wa-gap-m" aria-label="{{comp.name}}">
+<h2 class="dz-section-title">{{comp.name}}</h2>
+<div class="wa-grid wa-gap-l dz-grid-tiles" role="list" aria-label="{{comp.name}} signals">
+<sc-for list="{{comp.tiles}}" as="tile" hint-placeholder-count="4">
+<wa-card role="listitem">
+<div class="wa-stack wa-gap-xs">
+<span class="dz-quiet">{{tile.label}}</span>
+<span class="dz-tile-value">{{tile.value}}</span>
+<span class="wa-caption-m {{tile.deltaClass}}">{{tile.delta}}</span>
+<svg class="dz-spark" viewBox="0 0 110 40" preserveAspectRatio="none" role="img" aria-label="{{tile.trendLabel}}">
+<polyline points="{{tile.points}}"></polyline>
+<circle class="now" cx="{{tile.nowX}}" cy="{{tile.nowY}}" r="4"></circle>
+</svg>
+<span class="wa-caption-s dz-quiet">{{tile.window}}</span>
+</div>
+</wa-card>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1344}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { range: 'hour' };
+}
+renderVals() {
+const range = this.state.range;
+const windows = { hour: 'the last hour, every 5 minutes', day: 'the last day, every 2 hours', week: 'the last week, every 14 hours' };
+// A wobbly series ending at the current value; `rise` makes it climb toward now.
+const series = (now, rise) => {
+const v = [];
+for (let i = 0; i < 12; i++) v.push(now * (1 - rise * (11 - i) / 11) * (1 + 0.06 * Math.sin(i * 1.7)));
+v[11] = now;
+return v;
+};
+const tile = (label, value, unit, delta, rise, off) => {
+const values = series(value, rise);
+const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+const y = (v) => (36 - ((v - lo) / span) * 32).toFixed(1);
+const x = (i) => (5 + i * 9.09).toFixed(1);
+return {
+label, value: value.toLocaleString('en-US') + unit, delta, deltaClass: off ? 'dz-off' : 'dz-quiet',
+points: values.map((v, i) => x(i) + ',' + y(v)).join(' '), nowX: x(11), nowY: y(value),
+window: windows[range], trendLabel: label + ': ' + value.toLocaleString('en-US') + unit + ' now',
+};
+};
+return {
+toolbarGroups: [{ name: 'range', label: 'Window', options: [['hour', 'hour'], ['day', 'day'], ['week', 'week']], value: range }],
+pick: (name, id) => this.setState({ [name]: id }),
+components: [
+{ name: 'gateway', tiles: [
+tile('latency', 6, ' ms', 'p50 · 31 ms p99', 0.1),
+tile('traffic', 4820, '/min', 'exchanges', 0.1),
+tile('errors', 0.01, '%', '5xx · refusals not counted', 0),
+tile('saturation', 82, '%', 'exchange cache: 41,200 of max_entries 50,000 · 120 evictions a minute', 0.2, true),
+] },
+{ name: 'token endpoint', tiles: [
+tile('latency', 9, ' ms', 'p50 · 38 ms p99', 0.1),
+tile('traffic', 260, '/min', 'requests', 0.1),
+tile('errors', 0.02, '%', '5xx · OAuth errors not counted', 0),
+tile('saturation', 28, '%', 'issuer connections · 18 of 64 in use', 0.1),
+] },
+{ name: 'JWKS fetch', tiles: [
+tile('latency', 140, ' ms', 'p50 · 5 s p99, the timeout', 0.3, true),
+tile('traffic', 24, '/h', 'with retries', 0.5),
+tile('errors', 67, '%', "of fetches · all of them okta's", 0.9, true),
+tile('saturation', 70, '%', 'refetch limiter · 7 of 10 an hour, okta retrying', 0.6, true),
+] },
+{ name: 'admin', tiles: [
+tile('latency', 2, ' ms', 'p50 · 11 ms p99', 0),
+tile('traffic', 40, '/min', 'mostly scrapes', 0.05),
+tile('errors', 0, '%', 'of requests', 0),
+tile('saturation', 13, '%', 'config store connections · 2 of 16', 0.05),
+] },
+],
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong alerts content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-l">
+
+<dc-import name="DzToolbar" groups="{{toolbarGroups}}" filter="{{activeFilter}}" on-pick="{{pick}}" on-filter="{{openFilter}}" on-clear="{{clearFilter}}" hint-size="100%,40px"></dc-import>
+
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p class="dz-quiet">{{emptyLine}}</p></sc-if>
+
+<ol class="dz-list wa-stack wa-gap-m" aria-label="Alerts, most serious first">
+<sc-for list="{{alerts}}" as="al" hint-placeholder-count="6">
+<li><wa-card>
+<div slot="header" class="dz-item">
+<span class="dz-mark dz-mark-{{al.severity}}"><wa-icon src="{{al.icon}}" label="{{al.severity}}"></wa-icon></span>
+<h2 class="dz-card-title">{{al.title}}</h2>
+</div>
+<div class="wa-stack wa-gap-xs">
+<p>{{al.body}}</p>
+<p class="wa-caption-m dz-quiet">{{al.meta}}</p>
+</div>
+<div slot="footer" class="wa-cluster wa-gap-l dz-baseline"><a href="#{{al.target}}" onClick="{{al.go}}">{{al.action}}</a><wa-button size="s" appearance="plain" onClick="{{al.toggle}}">{{al.toggleLabel}}</wa-button></div>
+</wa-card></li>
+</sc-for>
+</ol>
+</div>
+
+<dc-import name="DzFilter" open="{{filterOpen}}" label="filter alerts" query="severity = critical and issuer = " values="{{filterValues}}" values-title="" recent="{{filterRecent}}" fields="{{filterFields}}" on-apply="{{applyFilter}}" on-close="{{closeFilter}}" hint-size="100%,0px"></dc-import>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"which":{"editor":"enum","options":["open","reviewed","all"],"default":"open"},"showFilter":{"editor":"boolean","default":false},"onGo":{"editor":null},"$preview":{"width":1920,"height":1360}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { view: null, which: null, filter: '', filterOpen: !!props.showFilter, reviewed: { 'key-expiry': true } };
+}
+go(e, name) {
+if (this.props.onGo) {
+e?.preventDefault?.();
+this.props.onGo(name);
+}
+}
+renderVals() {
+const which = this.state.which || this.props.which || 'open';
+const reviewed = this.state.reviewed;
+const icons = {
+critical: '/_blob/ab3164adec04b74355f79bd8080a032d',
+warning: '/_blob/541250f3eeefcb2b7972b49433a5389b',
+anomaly: '/_blob/a6971e3daaccbf5c7eea287fb5822ee9',
+};
+const colors = { critical: 'var(--wa-color-danger-fill-loud)', warning: 'var(--wa-color-warning-fill-loud)', anomaly: 'var(--wa-color-brand-fill-loud)' };
+const all = [
+{ id: 'jwks', severity: 'critical', kind: 'jwks', title: "okta's JWKS refresh is failing", body: "Tsong hasn't fetched okta's keys since 08:12. The cached copy expires in 2 h, at 14:12. After that, every okta token is refused.", meta: 'issuer okta · since 08:27', action: 'see trust', target: 'trust', issuer: 'okta' },
+{ id: 'tip', severity: 'critical', kind: 'config', title: "Config c71a5e9 won't load", body: 'Every replica rejected the tip: route billing.test asks for ES384, and there is no active ES384 key. They keep serving what they had.', meta: 'revision c71a5e9 · today, 11:40', action: 'see revisions', target: 'revisions' },
+{ id: 'drift', severity: 'critical', kind: 'drift', title: 'Replicas serve different revisions', body: "replica-d still serves 3f9c2a1 and hasn't fetched since 09:20. Until it catches up, orders.test there doesn't require orders.read and still allows orders.delete.", meta: '3 of 4 on 8b0e6d4 · since 09:30', action: 'see revisions', target: 'revisions' },
+{ id: 'key-expiry', severity: 'warning', kind: 'key', title: 'Signing key rs256-2026-05 expires in 6 days', body: "It's the only RS256 key, used by payments.test and legacy.test. No successor is published yet.", meta: 'expires 2026-11-29', action: 'see keys', target: 'keys' },
+{ id: 'typ', severity: 'anomaly', kind: 'client', title: 'typ refusals spiking from one address', body: '[CLIENT ADDRESS] sent 2,400 tokens with typ JWT to entra routes in the last hour, usually about 10. A client built for the wrong token type, or probing.', meta: 'issuer entra · the last hour', action: 'see events', target: 'watch', issuer: 'entra' },
+{ id: 'sweep', severity: 'anomaly', kind: 'caller', title: 'One caller is sweeping route hosts', body: 'okta:svc-crawler tried 38 of 42 route hosts in 10 minutes. It usually calls 2. 71% of its exchanges were refused for scope.', meta: 'issuer okta · today, 11:52', action: 'see callers', target: 'callers', issuer: 'okta' },
+];
+const openCount = all.filter((a) => !reviewed[a.id]).length;
+let list = all.filter((a) => which === 'all' || (which === 'reviewed') === !!reviewed[a.id]);
+if (this.state.filter) list = list.filter((a) => a.severity === 'critical');
+const toggle = (items, current, key) => items.map(([id, label]) => ({
+label, pressed: id === current ? 'true' : 'false',
+appearance: id === current ? 'filled' : 'outlined', variant: id === current ? 'brand' : 'neutral',
+go: () => this.setState({ [key]: id }),
+}));
+return {
+filterOpen: this.state.filterOpen,
+toolbarGroups: [{ name: 'which', label: 'Which alerts', options: [['open', 'open ' + openCount], ['reviewed', 'reviewed ' + (all.length - openCount)], ['all', 'all ' + all.length]], value: which }],
+pick: (name, id) => this.setState({ [name]: id }),
+filterValues: [],
+filterRecent: ['severity = critical', 'kind = caller or kind = client'],
+filterFields: [{"name": "severity", "meaning": "critical, warning or anomaly"}, {"name": "kind", "meaning": "jwks, config, drift, key, caller, client, route"}, {"name": "issuer", "meaning": "a trusted issuer's name"}, {"name": "route", "meaning": "a route host, such as orders.test or pay*"}, {"name": "since", "meaning": "when it started, such as > 09:00"}],
+hasFilter: this.state.filter !== '', activeFilter: this.state.filter,
+empty: list.length === 0,
+emptyLine: which === 'reviewed' ? 'Nothing reviewed yet.' : 'Nothing needs action.',
+alerts: list.map((a) => ({
+id: a.id, title: a.title, body: a.body, meta: a.severity + ' · ' + a.meta, action: a.action, target: a.target, severity: a.severity,
+icon: icons[a.severity],
+go: (e) => this.go(e, a.target),
+toggleLabel: reviewed[a.id] ? 'reopen' : 'mark reviewed',
+toggle: () => this.setState({ reviewed: Object.assign({}, reviewed, { [a.id]: !reviewed[a.id] }) }),
+json: JSON.stringify({ alert: a.id, severity: a.severity, kind: a.kind, title: a.title, detail: a.body, issuer: a.issuer, state: reviewed[a.id] ? 'reviewed' : 'open', meta: a.meta }, null, 2),
+})),
+openFilter: () => this.setState({ filterOpen: true }),
+closeFilter: () => this.setState({ filterOpen: false }),
+applyFilter: (q) => this.setState({ filter: q || 'severity = critical', filterOpen: false }),
+clearFilter: () => this.setState({ filter: '' }),
+};
+}
+}
+</script>
+</body>
+</html>

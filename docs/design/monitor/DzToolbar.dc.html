@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dzong list toolbar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-surface wa-stack wa-gap-s">
+<div class="wa-cluster wa-gap-l dz-toolbar">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div class="wa-cluster wa-gap-2xs" role="group" aria-label="{{g.label}}">
+<sc-for list="{{g.buttons}}" as="b" hint-placeholder-count="3"><wa-button size="s" appearance="{{b.appearance}}" variant="{{b.variant}}" aria-pressed="{{b.pressed}}" onClick="{{b.go}}">{{b.label}}</wa-button></sc-for>
+</div>
+</sc-for>
+<sc-if value="{{filterable}}" hint-placeholder-val="{{ true }}"><wa-button size="s" variant="brand" appearance="outlined" onClick="{{openFilter}}">filter</wa-button></sc-if>
+</div>
+<sc-if value="{{hasFilter}}" hint-placeholder-val="{{ false }}">
+<div class="wa-cluster wa-gap-s dz-baseline">
+<span class="dz-quiet">showing only</span>
+<span class="dz-code">{{filter}}</span>
+<wa-button size="s" appearance="plain" onClick="{{clearFilter}}">clear</wa-button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"groups":{"editor":null},"filterable":{"editor":"boolean","default":true},"filter":{"editor":"text","default":""},"onPick":{"editor":null},"onFilter":{"editor":null},"onClear":{"editor":null},"$preview":{"width":1400,"height":96}}'>
+class Component extends DCLogic {
+// The one toolbar above every list: its toggle groups (time range, sort, which items) and the filter.
+renderVals() {
+const pick = (name, id) => () => { if (this.props.onPick) this.props.onPick(name, id); };
+const group = (name, label, options, value) => ({
+label,
+buttons: options.map(([id, text]) => ({
+label: text, pressed: id === value ? 'true' : 'false',
+appearance: id === value ? 'filled' : 'outlined', variant: id === value ? 'brand' : 'neutral',
+go: pick(name, id),
+})),
+});
+const groups = (this.props.groups || []).map((g) => group(g.name, g.label, g.options, g.value));
+const filter = this.props.filter || '';
+return {
+groups,
+filterable: this.props.filterable ?? true,
+hasFilter: filter !== '',
+filter,
+openFilter: () => { if (this.props.onFilter) this.props.onFilter(); },
+clearFilter: () => { if (this.props.onClear) this.props.onClear(); },
+};
+}
+}
+</script>
+</body>
+</html>

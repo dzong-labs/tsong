@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong objectives content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-l">
+<dc-import name="DzToolbar" groups="{{toolbarGroups}}" filterable="{{ false }}" on-pick="{{pick}}" hint-size="100%,40px"></dc-import>
+<div class="wa-grid wa-gap-l dz-grid-tiles" role="list" aria-label="Objectives">
+<sc-for list="{{objectives}}" as="tile" hint-placeholder-count="4">
+<wa-card role="listitem">
+<div class="wa-stack wa-gap-xs">
+<span class="dz-quiet">{{tile.label}}</span>
+<span class="dz-tile-value">{{tile.value}}</span>
+<span class="wa-caption-m {{tile.deltaClass}}">{{tile.delta}}</span>
+<svg class="dz-spark" viewBox="0 0 110 40" preserveAspectRatio="none" role="img" aria-label="{{tile.trendLabel}}">
+<line class="ref" x1="5" y1="4" x2="105" y2="36"></line>
+<polyline points="{{tile.points}}"></polyline>
+<circle class="now" cx="{{tile.nowX}}" cy="{{tile.nowY}}" r="4"></circle>
+</svg>
+<span class="wa-caption-s dz-quiet">{{tile.window}}; the dashed line is the glide slope</span>
+</div>
+</wa-card>
+</sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":600}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { range: '30d' };
+}
+renderVals() {
+const range = this.state.range;
+const ranges = [['30d', 'last 30 days'], ['quarter', 'last quarter'], ['year', 'last year']];
+const windowLabel = Object.fromEntries(ranges)[range];
+// Budget left over the window: full at the left, falling to what is left now. Below the glide
+// slope means burning faster than the window allows.
+const burn = (left, bend) => {
+const pts = [];
+for (let i = 0; i <= 24; i++) {
+const t = i / 24;
+const used = (1 - left) * Math.pow(t, bend);
+pts.push((5 + t * 100).toFixed(1) + ',' + (4 + used * 32).toFixed(1));
+}
+return pts;
+};
+const rows = {
+'30d': [['gateway availability', 'target 99.99% · measured 99.995%', 50, 1], ['exchange latency', 'target 99% within 50 ms · measured 99.4%', 40, 1.3], ['token endpoint availability', 'target 99.95% · measured 99.97%', 40, 0.8], ['JWKS fetch success', 'target 99.5% · measured 99.72% · falling while okta fails', 44, 3]],
+quarter: [['gateway availability', 'target 99.99% · measured 99.993%', 30, 1], ['exchange latency', 'target 99% within 50 ms · measured 99.3%', 30, 1.1], ['token endpoint availability', 'target 99.95% · measured 99.96%', 20, 1], ['JWKS fetch success', 'target 99.5% · measured 99.66%', 32, 1.4]],
+year: [['gateway availability', 'target 99.99% · measured 99.994%', 40, 1], ['exchange latency', 'target 99% within 50 ms · measured 99.35%', 35, 1], ['token endpoint availability', 'target 99.95% · measured 99.97%', 40, 1], ['JWKS fetch success', 'target 99.5% · measured 99.7%', 40, 1.2]],
+};
+return {
+toolbarGroups: [{ name: 'range', label: 'Window', options: ranges, value: range }],
+pick: (name, id) => this.setState({ [name]: id }),
+objectives: rows[range].map(([label, target, left, bend]) => {
+const pts = burn(left / 100, bend);
+const [nx, ny] = pts[pts.length - 1].split(',');
+const behind = bend > 1.5;
+return {
+label, value: left + '% left', delta: target,
+deltaClass: behind ? 'dz-off' : 'dz-quiet',
+points: pts.join(' '), nowX: nx, nowY: ny,
+window: windowLabel,
+trendLabel: label + ': ' + left + '% of the error budget left over the ' + windowLabel,
+};
+}),
+};
+}
+}
+</script>
+</body>
+</html>

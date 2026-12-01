@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong watch content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-xl">
+
+<div class="wa-grid wa-gap-l dz-grid-tiles" role="list" aria-label="Headline numbers">
+<sc-for list="{{tiles}}" as="tile" hint-placeholder-count="2">
+<wa-card role="listitem">
+<div class="wa-stack wa-gap-xs">
+<span class="dz-quiet">{{tile.label}}</span>
+<span class="dz-tile-value">{{tile.value}}</span>
+<span class="wa-caption-m {{tile.deltaClass}}">{{tile.delta}}</span>
+<svg class="dz-spark" viewBox="0 0 110 40" preserveAspectRatio="none" role="img" aria-label="{{tile.trendLabel}}">
+<polyline points="{{tile.points}}"></polyline>
+<sc-for list="{{tile.hits}}" as="hit" hint-placeholder-count="12"><rect x="{{hit.x}}" y="0" width="10" height="40"><title>{{hit.label}}</title></rect></sc-for>
+<circle class="now" cx="{{tile.nowX}}" cy="{{tile.nowY}}" r="4"></circle>
+</svg>
+<span class="wa-caption-s dz-quiet">the last 24 hours, every 2 hours</span>
+</div>
+</wa-card>
+</sc-for>
+</div>
+
+<dc-import name="DzToolbar" groups="{{toolbarGroups}}" filter="{{activeFilter}}" on-pick="{{pick}}" on-filter="{{openFilter}}" on-clear="{{clearFilter}}" hint-size="100%,40px"></dc-import>
+
+<wa-card>
+<div class="dz-table dz-table-lined dz-cols-events" role="table" aria-label="Events, newest first">
+<div class="dz-tr dz-thead" role="row"><span role="columnheader">time</span><span role="columnheader">outcome</span><span role="columnheader">route</span><span role="columnheader">issuer</span><span role="columnheader">subject</span><span role="columnheader">cache</span></div>
+<div class="dz-tbody" role="rowgroup">
+<sc-for list="{{events}}" as="ev" hint-placeholder-count="12">
+<div class="dz-tr" role="row">
+<span role="cell" class="dz-code">{{ev.time}}</span>
+<span role="cell" class="wa-stack wa-gap-3xs">
+<span class="dz-outcome dz-outcome-{{ev.outcomeWord}}"><wa-icon src="{{ev.icon}}" label="{{ev.outcomeWord}}"></wa-icon><span class="dz-strong">{{ev.outcome}}</span></span>
+<sc-if value="{{ev.refused}}" hint-placeholder-val="{{ false }}"><span class="dz-code dz-sub">{{ev.reason}}</span></sc-if>
+</span>
+<span role="cell">{{ev.route}}</span>
+<span role="cell">{{ev.issuer}}</span>
+<span role="cell" class="dz-code">{{ev.subject}}</span>
+<span role="cell" class="dz-quiet">{{ev.cache}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</wa-card>
+
+<div class="wa-cluster wa-gap-l dz-baseline">
+<wa-button size="s" appearance="outlined">show older events</wa-button>
+<a href="#explain" onClick="{{goExplain}}">replay a refused token in explain</a>
+</div>
+</div>
+
+<dc-import name="DzFilter" open="{{filterOpen}}" label="filter events" query="outcome = refused and route = orders.* and issuer = " values="{{filterValues}}" values-title="values of issuer, the last 24 hours" recent="{{filterRecent}}" fields="{{filterFields}}" on-apply="{{applyFilter}}" on-close="{{closeFilter}}" hint-size="100%,0px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"filtered":{"editor":"boolean","default":false},"showFilter":{"editor":"boolean","default":false},"onGo":{"editor":null},"$preview":{"width":1920,"height":1208}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { range: 'live', filter: null, filterOpen: !!props.showFilter };
+}
+go(e, name) {
+if (this.props.onGo) {
+e?.preventDefault?.();
+this.props.onGo(name);
+}
+}
+renderVals() {
+const sample = 'outcome = refused and issuer = okta';
+const filter = this.state.filter !== null ? this.state.filter : (this.props.filtered ? sample : '');
+const spark = (label, unit, fmt, values, usual, upIsBad, deltaText) => {
+const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+const y = (v) => (36 - ((v - lo) / span) * 32).toFixed(1);
+const x = (i) => (5 + i * 9.09).toFixed(1);
+const now = values[values.length - 1];
+const worse = upIsBad ? now > usual * 1.2 : now < usual * 0.8;
+return {
+label, value: fmt(now) + unit, delta: deltaText,
+deltaClass: worse ? 'dz-off' : 'dz-quiet',
+points: values.map((v, i) => x(i) + ',' + y(v)).join(' '),
+nowX: x(values.length - 1), nowY: y(now),
+hits: values.map((v, i) => ({ x: (i * 9.09).toFixed(1), label: (i === values.length - 1 ? 'now' : (22 - i * 2) + ' h ago') + ': ' + fmt(v) + unit })),
+trendLabel: label + ' over the last 24 hours: from ' + fmt(values[0]) + unit + ' to ' + fmt(now) + unit,
+};
+};
+const ev = (time, outcome, reason, route, issuer, subject, cache) => {
+const refused = outcome !== 'minted';
+return {
+time, outcome, reason, route, issuer, subject, cache, refused,
+icon: refused ? '/_blob/9d5b446e43b1291b86183ad5e9fd7271' : '/_blob/8e0b8dc447ccc49eeaf9be372bd807a1',
+outcomeWord: refused ? 'refused' : 'minted',
+};
+};
+let events = [
+ev('12:10:04', 'minted', '', 'orders.test', 'entra', 'entra:svc-checkout', 'cached'),
+ev('12:10:04', 'refused 401', 'typ JWT not accepted', 'reports.test', 'entra', '— not read', '—'),
+ev('12:10:03', 'minted', '', 'inventory.test', 'entra', 'entra:svc-stock', 'fresh'),
+ev('12:10:03', 'refused 403', 'scope orders.delete not in allow', 'orders.test', 'okta', 'okta:jdoe', '—'),
+ev('12:10:02', 'refused 403', 'scope search.query required', 'search.test', 'okta', 'okta:svc-crawler', '—'),
+ev('12:10:02', 'minted', '', 'payments.test', 'entra', 'entra:svc-checkout', 'fresh'),
+ev('12:10:01', 'refused 401', 'audience missing tsong', 'reports.test', 'okta', 'okta:svc-reporting', '—'),
+ev('12:10:01', 'minted', '', 'orders.test', 'okta', 'okta:svc-reporting', 'cached'),
+ev('12:10:00', 'refused 401', 'typ JWT not accepted', 'reports.test', 'entra', '— not read', '—'),
+ev('12:09:59', 'refused 403', 'scope legacy.read required', 'legacy.test', 'okta', 'okta:svc-crawler', '—'),
+ev('12:09:59', 'minted', '', 'search.test', 'entra', 'entra:svc-search', 'cached'),
+ev('12:09:58', 'refused 401', 'token expired 41 s ago', 'inventory.test', 'entra', 'entra:svc-stock', '—'),
+];
+if (filter) events = events.filter((e) => e.refused && e.issuer === 'okta');
+return {
+tiles: [
+spark('exchanges', ' M', (v) => v.toFixed(1), [5.0, 5.8, 6.2, 6.5, 7.4, 7.7, 7.2, 6.7, 6.5, 6.0, 5.5, 6.4], 6.4, false, 'in the last 24 hours'),
+spark('refused', '%', (v) => v.toFixed(1), [0.8, 0.9, 0.9, 0.8, 0.9, 1.0, 0.9, 1.0, 1.1, 1.0, 1.1, 1.1], 0.9, true, 'in the last 24 hours · usually 0.9%'),
+],
+toolbarGroups: [{ name: 'range', label: 'Time range', options: [['live', 'live'], ['15m', '15 m'], ['1h', '1 h'], ['24h', '24 h'], ['7d', '7 d']], value: this.state.range }],
+pick: (name, id) => this.setState({ [name]: id }),
+activeFilter: filter,
+events,
+filterOpen: this.state.filterOpen,
+filterValues: [{ value: 'okta', count: '1.24 M' }, { value: 'entra', count: '5.16 M' }],
+filterRecent: ['sub = okta:svc-crawler', 'outcome = 401 and reason = *typ*', 'route = reports.test and outcome = refused'],
+filterFields: [
+{ name: 'route', meaning: 'a route host, such as orders.test or pay*' },
+{ name: 'issuer', meaning: "a trusted issuer's name" },
+{ name: 'sub', meaning: 'a subject, issuer:sub' },
+{ name: 'outcome', meaning: 'minted, refused, 401 or 403' },
+{ name: 'reason', meaning: 'the refusal reason, such as *typ*' },
+{ name: 'client', meaning: 'a client address or range' },
+],
+openFilter: () => this.setState({ filterOpen: true }),
+closeFilter: () => this.setState({ filterOpen: false }),
+applyFilter: (q) => this.setState({ filter: q || sample, filterOpen: false }),
+clearFilter: () => this.setState({ filter: '' }),
+goExplain: (e) => this.go(e, 'explain'),
+};
+}
+}
+</script>
+</body>
+</html>

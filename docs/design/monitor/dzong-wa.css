@@ -1,0 +1,279 @@
+/* Dzong on Web Awesome: the shared tokens and classes every Tsong board uses.
+   Boards carry class names only; no inline styles and no per-board CSS. */
+
+/* ---------- type ---------- */
+/* Segoe UI where installed; Selawik (Microsoft's open, metric-compatible stand-in) everywhere else.
+   Cascadia Mono for code. The files are assets of this canvas. */
+@font-face { font-family: 'Selawik'; font-weight: 300; font-display: swap; src: url(/_blob/cfe3dec0238ca5922076729d536103fe) format('truetype'); }
+@font-face { font-family: 'Selawik'; font-weight: 400; font-display: swap; src: url(/_blob/8f9493171d64b01564bd21f00d76a92c) format('truetype'); }
+@font-face { font-family: 'Selawik'; font-weight: 600 700; font-display: swap; src: url(/_blob/5dfafe63853a3c4aae5cb848d7d1a506) format('truetype'); }
+@font-face { font-family: 'Cascadia Mono Web'; font-weight: 400; font-display: swap; src: url(/_blob/688ed82f3c16823bd2637007045a51c1) format('woff2'); }
+@font-face { font-family: 'Cascadia Mono Web'; font-weight: 600; font-display: swap; src: url(/_blob/1418c5d019e5104bf5f4fbdd10b1632b) format('woff2'); }
+
+/* ---------- tokens ---------- */
+:root {
+  --dz-surface: #1E1E1E;      /* the page */
+  --dz-well: #181818;         /* panels, expanded rows, zebra rows: surface-well over surface */
+  --dz-raised: #282828;       /* a hovered item you can open */
+  --dz-ink: #D4D4D4;          /* text */
+  --dz-ink-muted: #9D9D9D;    /* secondary text */
+  --dz-page-max: 1400px;      /* widest the content gets */
+  --dz-gutter: 1.5rem;        /* inline padding of bars, menu and main */
+  --dz-menu-width: 18rem;     /* the page menu never changes width as groups fold */
+  --dz-font: 'Segoe UI', Selawik, sans-serif;
+  --dz-font-code: 'Cascadia Mono', 'Cascadia Mono Web', ui-monospace, monospace;
+  --dz-display: var(--dz-font);
+  --dz-display-weight: 300;
+  --dz-page-title-size: 40px;
+  --dz-section-title-size: 29px; /* Metro's section title */
+  --dz-card-title-size: 21px;  /* Metro's subheader */
+  --dz-stat-size: 40px;        /* Metro's stat value */
+  --dz-spark-height: 40px;
+  --dz-icon-glyph: #fff;      /* the "!", "i" and check inside the signal marks */
+}
+
+.wa-theme-default.wa-dark {
+  --wa-font-family-body: var(--dz-font);
+  --wa-font-family-heading: var(--dz-font);
+  --wa-font-family-code: var(--dz-font-code);
+  --wa-color-surface-default: var(--dz-surface);
+  --wa-color-text-normal: var(--dz-ink);
+  --wa-color-text-quiet: var(--dz-ink-muted);
+  --dz-signal-alert: var(--wa-color-danger-fill-loud);    /* alert: red triangle, point up */
+  --dz-signal-alert-red: var(--wa-color-danger-fill-loud); /* down, refused */
+  --dz-signal-warning: var(--wa-color-warning-fill-loud); /* warning: yellow yield sign, point down */
+  --dz-signal-notice: var(--wa-color-brand-fill-loud);
+  --dz-signal-clear: var(--wa-color-success-fill-loud);
+  --dz-off-baseline: var(--wa-color-warning-on-quiet); /* a number off its usual */
+}
+
+/* Panels sit in wells. */
+.wa-theme-default.wa-dark wa-card {
+  --wa-color-surface-default: var(--dz-well);
+}
+
+/* ---------- base ---------- */
+body { margin: 0; background: var(--dz-surface); }
+
+:is(wa-page, wa-tab-group, wa-tab, wa-tab-panel, wa-button, wa-input, wa-dropdown, wa-dropdown-item, wa-card, wa-callout, wa-badge, wa-icon,
+    wa-drawer, wa-details, wa-code-highlighter):not(:defined) { visibility: hidden; }
+
+.dz-surface { background: var(--wa-color-surface-default); color: var(--wa-color-text-normal); }
+.dz-surface :where(h1, h2, h3, h4, p, dl, dd, ol, ul, figure) { margin: 0; }
+
+/* A standalone content board: 1920 wide, the content centred at its max. Inside the shell the
+   content area is narrower, so the padding drops to 0. */
+.dz-board {
+  box-sizing: border-box;
+  padding-inline: max(0px, calc((100% - var(--dz-page-max)) / 2));
+}
+
+/* ---------- text ---------- */
+.dz-quiet { color: var(--wa-color-text-quiet); }
+.dz-code { font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); }
+.dz-strong { font-weight: var(--wa-font-weight-semibold); }
+.dz-num { text-align: end; font-variant-numeric: tabular-nums; }
+.dz-off { color: var(--dz-off-baseline); font-weight: var(--wa-font-weight-semibold); }
+.dz-prose { max-inline-size: 60rem; }
+.dz-list { list-style: none; padding: 0; }
+
+/* ---------- signal marks ---------- */
+/* Classes go on a wrapper, never on a wa-* element: the canvas runtime drops classes set on custom elements. */
+.dz-mark { display: inline-flex; margin-block-start: 0.2em; }
+.dz-mark-alert, .dz-mark-critical { color: var(--dz-signal-alert); }
+.dz-mark-down { color: var(--dz-signal-alert-red); }
+.dz-mark-warning { color: var(--dz-signal-warning); }
+.dz-mark-notice, .dz-mark-anomaly { color: var(--dz-signal-notice); }
+.dz-mark-clear { color: var(--dz-signal-clear); }
+
+.dz-mark-space { display: inline-block; inline-size: 1em; }
+
+/* A mark beside a title and its lines. */
+.dz-item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--wa-space-s); align-items: start; }
+.dz-item-title { font-size: inherit; font-weight: var(--wa-font-weight-semibold); color: var(--wa-color-text-normal); }
+/* A whole item that opens its page: no underline; the row lights on hover, like Metro's rows. */
+.dz-item-action { color: inherit; text-decoration: none; padding: var(--wa-space-s); margin-inline: calc(-1 * var(--wa-space-s)); }
+.dz-item-action:hover { background: var(--dz-raised); }
+.dz-item-action:focus-visible { outline: var(--wa-focus-ring); outline-offset: 0; }
+
+/* A section's title on the page: bigger than any card title inside it. */
+.dz-section-title { font-family: var(--dz-display); font-size: var(--dz-section-title-size); font-weight: var(--dz-display-weight); line-height: 1.25; }
+
+/* A card's title, in its header. */
+.dz-card-title { font-family: var(--dz-display); font-size: var(--dz-card-title-size); font-weight: var(--dz-display-weight); line-height: 1.3; }
+
+/* ---------- layout ---------- */
+.dz-toolbar { align-items: center; row-gap: var(--wa-space-s); }
+.dz-baseline { align-items: baseline; }
+.dz-actions { justify-content: flex-end; }
+.dz-grid-tiles { grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }  /* tiles keep their size; a short row leaves space */
+.dz-grid-panels { --min-column-size: 18rem; align-items: start; }
+.dz-grid-cards { --min-column-size: 20rem; align-items: start; }
+.dz-grid-drawer { --min-column-size: 16rem; align-items: start; }
+.dz-well { background: var(--dz-well); padding: var(--wa-space-m); }
+
+/* ---------- fields ---------- */
+.dz-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--wa-space-2xs) var(--wa-space-m); }
+.dz-fields dt { color: var(--wa-color-text-quiet); font-weight: var(--wa-font-weight-normal); }  /* Web Awesome bolds dt by default */
+.dz-fields-code dd { font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); overflow-wrap: anywhere; }
+.dz-fields-figures { grid-template-columns: minmax(0, 1fr) auto; }
+.dz-fields-figures dt { color: var(--wa-color-text-normal); }  /* labels in body type, like the other cards */
+.dz-fields-figures dd { text-align: end; font-variant-numeric: tabular-nums; }
+.dz-fields-keys dt:not(:first-of-type) { color: var(--wa-color-text-normal); font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); }
+.dz-fields-keys dd:first-of-type { color: var(--wa-color-text-quiet); }
+
+/* The fields a filter understands. */
+.dz-fieldnames { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--wa-space-2xs) var(--wa-space-m); }
+.dz-fieldnames dt { font-family: var(--wa-font-family-code); }
+.dz-fieldnames dd { color: var(--wa-color-text-quiet); }
+
+/* ---------- lists of rows ---------- */
+/* One line per row; columns set by a modifier. */
+.dz-line { inline-size: 100%; display: grid; column-gap: var(--wa-space-m); align-items: baseline; min-width: 0; }
+.dz-line > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dz-line > wa-icon { overflow: visible; align-self: start; }
+/* An outcome: a regular-weight mark in ink (check for minted, cross for refused), then the word. Never coloured. */
+.dz-outcome { display: inline-flex; align-items: baseline; gap: var(--wa-space-xs); }
+.dz-outcome > wa-icon { align-self: center; color: var(--wa-color-text-normal); }
+.dz-line-events { grid-template-columns: 7rem 9rem 9rem 4.5rem minmax(0, 1fr) 5rem; }  /* time, outcome, route, issuer, detail, cache */
+.dz-line-alerts { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--wa-space-s); }
+.dz-line-routes { grid-template-columns: minmax(0, 2fr) 8rem 12rem; }
+.dz-line-head { box-sizing: border-box; padding-inline: 2.75rem 1rem; color: var(--wa-color-text-quiet); }
+
+/* A row that expands in place. */
+wa-details.dz-row::part(content) { padding-block-start: 0; }
+wa-details.dz-row::part(summary) { flex: 1 1 auto; min-width: 0; }
+
+/* A plain table built from rows, zebra-striped. */
+.dz-table { display: grid; inline-size: 100%; }
+.dz-tr { display: grid; column-gap: var(--wa-space-m); padding: var(--wa-space-xs) var(--wa-space-s); align-items: baseline; }
+.dz-thead { color: var(--wa-color-text-quiet); font-size: var(--wa-font-size-s); }
+.dz-tbody .dz-tr:nth-child(odd) { background: var(--dz-well); }
+.dz-sub { margin-inline-start: calc(1em + var(--wa-space-xs)); }  /* a second line under an outcome, aligned past its mark */
+.dz-cols-subjects .dz-tr { grid-template-columns: minmax(0, 1fr) 9rem 7rem 7rem 10rem; }
+.dz-cols-clients .dz-tr { grid-template-columns: minmax(0, 1fr) 9rem 7rem 7rem; }
+
+
+/* ---------- tables in cards (Web Awesome style) ---------- */
+/* A table inside a wa-card: a header row in quiet type, rows divided by Web Awesome's border colour. */
+.dz-table-lined .dz-tr { padding-inline: 0; }
+.dz-table-lined .dz-tbody .dz-tr { border-block-start: var(--wa-border-width-s) solid var(--wa-color-surface-border); }
+.dz-table-lined .dz-tbody .dz-tr:nth-child(odd) { background: none; }
+.dz-cols-events .dz-tr { grid-template-columns: 6rem 17rem 8rem 4rem minmax(0, 1fr) 4rem; }  /* time, outcome, route, issuer, subject, cache */
+.dz-sub { margin-inline-start: calc(1em + var(--wa-space-xs)); }  /* a second line under an outcome, aligned past its mark */
+.dz-outcome-minted > wa-icon { color: var(--dz-signal-clear); }
+.dz-outcome-refused > wa-icon { color: var(--dz-signal-alert-red); }
+
+/* A card that opens its item: the whole card is the link; its border lights on hover. */
+.dz-card-link { display: block; color: inherit; text-decoration: none; }
+.dz-card-link:hover wa-card { --wa-color-surface-border: var(--wa-color-brand-border-loud); }
+.dz-card-link:focus-visible { outline: var(--wa-focus-ring); }
+/* Tabs: labels in body size; the panel keeps no extra padding. */
+.dz-tabs > wa-tab-group::part(base) { inline-size: 100%; }
+.dz-tabs wa-tab-panel { --padding: var(--wa-space-m) 0 0; }
+
+/* One card holding several sections side by side, divided by the card's border colour. */
+.dz-card-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: var(--wa-space-l) 0; }
+.dz-card-sections > section { padding-inline: var(--wa-space-l); }
+.dz-card-sections > section:first-child { padding-inline-start: 0; }
+.dz-card-sections > section:last-child { padding-inline-end: 0; }
+.dz-card-sections > section + section { border-inline-start: var(--wa-border-width-s) solid var(--wa-color-surface-border); }
+
+/* A list is one item per row, full width; inside a row, a fixed summary column then the details. */
+.dz-split-row { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: var(--wa-space-m) var(--wa-space-2xl); align-items: start; }
+
+
+/* ---------- status and time ---------- */
+/* A 24-hour health grid: name, version, then one cell per hour. State is a class, never a colour value. */
+.dz-hours { display: grid; grid-template-columns: 9rem 5rem repeat(24, minmax(0, 1fr)); gap: var(--wa-space-3xs); align-items: center; }
+.dz-hours-head { color: var(--wa-color-text-quiet); font-size: var(--wa-font-size-xs); }
+.dz-cell { block-size: 1.25rem; border-radius: var(--wa-border-radius-s); background: var(--wa-color-success-fill-normal); }
+.dz-cell-warn { background: var(--dz-signal-warning); }
+.dz-cell-down { background: var(--dz-signal-alert-red); }
+.dz-legend { display: inline-flex; align-items: center; gap: var(--wa-space-xs); }
+.dz-legend > .dz-cell { inline-size: 1.25rem; }
+
+/* A day strip under an incident: the whole day as a track, the incident's span lit, a tick at now. */
+.dz-daybar { display: block; inline-size: 100%; block-size: 0.75rem; }
+.dz-daybar .track { fill: var(--wa-color-neutral-fill-quiet); }
+.dz-daybar .span-open { fill: var(--dz-signal-warning); }
+.dz-daybar .span-alert { fill: var(--dz-signal-alert); }
+.dz-daybar .span-resolved { fill: var(--wa-color-neutral-fill-normal); }
+.dz-daybar .now { fill: var(--wa-color-text-normal); }
+
+/* A spark's reference line: a usual value, a threshold, or an error budget's glide slope. */
+.dz-spark .ref { stroke: var(--wa-color-surface-border); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; fill: none; }
+
+/* A key rotation timeline (SVG; geometry in attributes, colour in classes). */
+.dz-rotation { display: block; inline-size: 100%; }
+.dz-rotation .label { fill: var(--wa-color-text-normal); font-family: var(--wa-font-family-code); font-size: 13px; }
+.dz-rotation .month { fill: var(--wa-color-text-quiet); font-size: 12px; }
+.dz-rotation .signs { fill: var(--wa-color-text-normal); }
+.dz-rotation .verify { fill: var(--wa-color-neutral-fill-normal); }
+.dz-rotation .expiring { fill: var(--dz-signal-warning); }
+.dz-rotation .next { fill: none; stroke: var(--wa-color-text-quiet); stroke-dasharray: 4 3; }
+.dz-rotation .next-label { fill: var(--wa-color-text-quiet); font-size: 12px; }
+.dz-rotation .today { stroke: var(--wa-color-text-quiet); stroke-width: 1; }
+
+/* Native inputs Web Awesome styles: a token box and a route picker. */
+.dz-memo { inline-size: 100%; box-sizing: border-box; min-block-size: 6rem; font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); }
+.dz-pre { margin: 0; font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- filter ---------- */
+.dz-filter > wa-drawer { --size: auto; }
+.dz-query > wa-input::part(input) { font-family: var(--wa-font-family-code); }
+.dz-suggest { list-style: none; padding: 0; }
+.dz-suggest li { display: flex; justify-content: space-between; gap: var(--wa-space-m); padding: var(--wa-space-2xs) var(--wa-space-s); }
+.dz-suggest li[aria-selected="true"] { background: var(--wa-color-neutral-fill-quiet); }
+
+/* ---------- spark tiles ---------- */
+.dz-tile-value { font-size: var(--wa-font-size-2xl); font-weight: var(--wa-font-weight-semibold); line-height: 1.1; }
+.dz-spark { display: block; inline-size: 100%; block-size: var(--dz-spark-height); overflow: visible; }
+.dz-spark polyline { fill: none; stroke: var(--wa-color-text-quiet); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.dz-spark .now { fill: var(--wa-color-brand-fill-loud); stroke: var(--wa-color-surface-default); stroke-width: 2; }
+.dz-spark rect { fill: transparent; }
+.dz-spark rect:hover { fill: var(--wa-color-neutral-fill-quiet); }
+
+/* ---------- the shell ---------- */
+.dz-shell { min-block-size: 100vh; }
+.dz-shell wa-page { --menu-width: var(--dz-menu-width); }
+.dz-shell wa-page::part(body) { inline-size: 100%; max-inline-size: var(--dz-page-max); margin-inline: auto; }
+.dz-bar { box-sizing: border-box; inline-size: 100%; max-inline-size: var(--dz-page-max); margin-inline: auto; padding-inline: var(--dz-gutter); }
+.dz-bar-header { display: flex; align-items: center; gap: var(--wa-space-l); }
+.dz-search { flex: 1 1 auto; min-width: 0; }
+.dz-search > wa-input { display: block; inline-size: 100%; }
+.dz-user { flex: none; margin-inline-start: auto; }  /* the signed-in user menu, at the far right */
+.dz-logo { font-weight: var(--wa-font-weight-bold); font-size: var(--wa-font-size-l); color: var(--wa-color-text-normal); text-decoration: none; }
+.dz-slot-banner { padding-block: 0.5rem; }
+.dz-slot-header { padding-block: 0.75rem; }
+.dz-slot-nav { padding: var(--dz-gutter); }
+.dz-slot-aside { padding-inline: var(--dz-gutter); }
+.dz-slot-main-header { padding: var(--dz-gutter) var(--dz-gutter) 0; }
+.dz-slot-main { padding: var(--dz-gutter); }
+.dz-slot-footer { padding-block: 1rem; color: var(--wa-color-text-quiet); }
+.dz-page-title { font-family: var(--dz-display); font-size: var(--dz-page-title-size); line-height: 1.1; font-weight: var(--dz-display-weight); }
+
+.dz-nav ul { padding: 0; }
+.dz-nav li { list-style: none; }
+.dz-nav li + li { margin-block-start: var(--wa-space-m); }
+.dz-nav-group > ul { margin-block-start: var(--wa-space-m); padding-inline-start: var(--wa-space-m); }
+.dz-nav a { color: var(--wa-color-text-normal); text-decoration: none; }
+.dz-nav a:hover { text-decoration: underline; }
+.dz-nav a.current { font-weight: var(--wa-font-weight-bold); }
+/* A menu group folds open and shut; it starts open. Web Awesome's own details styling (panel,
+   border, padding) is undone; its chevron stays, placed right after the label. */
+details.dz-nav-group { background: none; border: 0; border-radius: 0; margin: 0; padding: 0; }
+details.dz-nav-group > summary { padding: 0; margin: 0; border-radius: 0; justify-content: flex-start; gap: var(--wa-space-xs); color: var(--wa-color-text-quiet); }
+details.dz-nav-group > summary:hover { color: var(--wa-color-text-normal); }
+details.dz-nav-group > summary:focus-visible { outline: var(--wa-focus-ring); }
+details.dz-nav-group > summary::after { inline-size: 0.75rem; block-size: 0.75rem; }
+details.dz-nav-group::details-content { padding-block-start: 0; }
+
+/* ---------- sign in ---------- */
+.dz-signin { min-block-size: 100vh; box-sizing: border-box; display: flex; flex-direction: column; }
+.dz-signin-main { margin-block: auto; padding-block: 4rem; }
+.dz-signin-row { align-items: flex-end; gap: 3rem 6rem; }
+.dz-signin-brand { flex: 1 1 420px; min-width: 0; }
+.dz-signin-panel { flex: 0 1 360px; min-width: 0; }
+.dz-wordmark { display: block; font-family: var(--dz-display); font-weight: var(--dz-display-weight); line-height: 0.9; letter-spacing: -0.04em; font-size: clamp(72px, 12vw, 168px); }
+.dz-wordmark-sub { display: block; font-family: var(--dz-display); font-weight: var(--dz-display-weight); font-size: clamp(28px, 3vw, 40px); color: var(--wa-color-text-quiet); margin-block-start: var(--wa-space-s); }

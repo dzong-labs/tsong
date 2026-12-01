@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong home content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-xl">
+
+<wa-callout variant="{{verdict.variant}}">
+<wa-icon slot="icon" src="{{verdict.icon}}"></wa-icon>
+<div class="wa-split">
+<span><strong>{{verdict.word}}</strong> {{verdict.because}}</span>
+<span class="dz-quiet">as of 12:10</span>
+</div>
+</wa-callout>
+
+<div class="wa-grid wa-gap-l dz-grid-tiles" role="list" aria-label="Headline numbers">
+<sc-for list="{{tiles}}" as="tile" hint-placeholder-count="4">
+<wa-card role="listitem">
+<div class="wa-stack wa-gap-xs">
+<span class="dz-quiet">{{tile.label}}</span>
+<span class="dz-tile-value">{{tile.value}}</span>
+<span class="wa-caption-m {{tile.deltaClass}}">{{tile.delta}}</span>
+<svg class="dz-spark" viewBox="0 0 110 40" preserveAspectRatio="none" role="img" aria-label="{{tile.trendLabel}}">
+<polyline points="{{tile.points}}"></polyline>
+<sc-for list="{{tile.hits}}" as="hit" hint-placeholder-count="12"><rect x="{{hit.x}}" y="0" width="10" height="40"><title>{{hit.label}}</title></rect></sc-for>
+<circle class="now" cx="{{tile.nowX}}" cy="{{tile.nowY}}" r="4"></circle>
+</svg>
+<span class="wa-caption-s dz-quiet">the last hour, every 5 minutes</span>
+</div>
+</wa-card>
+</sc-for>
+</div>
+
+<div class="wa-grid wa-gap-l dz-grid-panels">
+<sc-for list="{{panels}}" as="panel" hint-placeholder-count="3">
+<wa-card>
+<div slot="header" class="wa-split">
+<h2 class="dz-card-title">{{panel.title}}</h2>
+<sc-if value="{{panel.some}}" hint-placeholder-val="{{ true }}"><wa-badge variant="{{panel.variant}}" pill>{{panel.count}}</wa-badge></sc-if>
+</div>
+<sc-if value="{{panel.some}}" hint-placeholder-val="{{ true }}">
+<ol class="dz-list wa-stack wa-gap-xs">
+<sc-for list="{{panel.items}}" as="item" hint-placeholder-count="3">
+<li><a href="#{{item.target}}" onClick="{{item.go}}" class="dz-item dz-item-action">
+<span class="dz-mark dz-mark-{{panel.mark}}"><wa-icon src="{{panel.icon}}"></wa-icon></span>
+<div class="wa-stack wa-gap-2xs">
+<h3 class="dz-item-title">{{item.title}}</h3>
+<p>{{item.body}}</p>
+<p class="wa-caption-m dz-quiet">{{item.meta}}</p>
+</div>
+</a></li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{panel.none}}" hint-placeholder-val="{{ false }}"><p class="dz-quiet">{{panel.clear}}</p></sc-if>
+</wa-card>
+</sc-for>
+</div>
+
+<wa-card>
+<div slot="header" class="wa-split">
+<h2 class="dz-card-title">what changed</h2>
+<a href="#revisions" onClick="{{goConfig}}">see config</a>
+</div>
+<div class="wa-stack wa-gap-m">
+<p>Revision <strong>8b0e6d4</strong> applied today at 09:30 on 3 of 4 replicas. No restart required.</p>
+<ul class="dz-list wa-stack wa-gap-xs">
+<li>added <strong>search.test</strong></li>
+<li>changed <strong>orders.test</strong>: requires orders.read; orders.delete no longer allowed</li>
+<li>removed <strong>legacy-v1.test</strong></li>
+</ul>
+</div>
+</wa-card>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"verdict":{"editor":"enum","options":["serving","degraded","down"],"default":"degraded"},"quiet":{"editor":"boolean","default":false},"onGo":{"editor":null},"$preview":{"width":1920,"height":1096}}'>
+class Component extends DCLogic {
+go(e, name) {
+if (this.props.onGo) {
+e?.preventDefault?.();
+this.props.onGo(name);
+}
+}
+renderVals() {
+const quiet = this.props.quiet ?? false;
+const state = this.props.verdict ?? 'degraded';
+const icons = {
+alert: '/_blob/ab3164adec04b74355f79bd8080a032d',
+warning: '/_blob/541250f3eeefcb2b7972b49433a5389b',
+notice: '/_blob/a6971e3daaccbf5c7eea287fb5822ee9',
+down: '/_blob/3c8e2c87e228b280b6ee39e337d58e7a',
+clear: '/_blob/8349fce849a8a70fa3ff62e5fea7eefc',
+};
+const verdicts = {
+serving: { icon: icons.clear, variant: 'success', word: 'Serving.', because: '4 of 4 replicas ready on 8b0e6d4.' },
+degraded: { icon: icons.warning, variant: 'warning', word: 'Degraded.', because: "okta tokens are refused from 14:12; config c71a5e9 was rejected; replica-d serves an older revision." },
+down: { icon: icons.down, variant: 'danger', word: 'Down.', because: 'No replica is ready. The last one stopped at 12:04.' },
+};
+const item = (title, body, meta, target) => ({ title, body, meta, target, go: (e) => this.go(e, target) });
+const panel = (title, variant, mark, clear, items) => {
+const shown = quiet ? [] : items.slice(0, 5);
+return { title, variant, icon: icons[mark], mark, clear, items: shown, count: String(shown.length), some: shown.length > 0, none: shown.length === 0 };
+};
+const spark = (label, unit, fmt, values, usual, upIsBad, deltaText) => {
+const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+const y = (v) => (36 - ((v - lo) / span) * 32).toFixed(1);
+const x = (i) => (5 + i * 9.09).toFixed(1);
+const now = values[values.length - 1];
+const worse = upIsBad ? now > usual * 1.2 : now < usual * 0.8;
+return {
+label, value: fmt(now) + unit, delta: deltaText,
+deltaClass: worse ? 'dz-off' : 'dz-quiet',
+points: values.map((v, i) => x(i) + ',' + y(v)).join(' '),
+nowX: x(values.length - 1), nowY: y(now),
+hits: values.map((v, i) => ({ x: (i * 9.09).toFixed(1), label: (i === values.length - 1 ? 'now' : (55 - i * 5) + ' min ago') + ': ' + fmt(v) + unit })),
+trendLabel: label + ' over the last hour: from ' + fmt(values[0]) + unit + ' to ' + fmt(now) + unit,
+};
+};
+const k = (v) => (v / 1000).toFixed(1) + 'K';
+const pct = (v) => v.toFixed(1);
+const ms = (v) => String(Math.round(v));
+return {
+tiles: [
+spark('latency', ' ms', ms, [41, 43, 42, 44, 45, 43, 44, 46, 45, 47, 46, 46], 44, true, 'exchange p99; objective 50 ms'),
+spark('traffic', '/min', k, [17200, 17600, 17900, 18100, 17800, 18300, 18000, 18400, 18200, 18600, 18300, 18400], 17900, false, 'gateway requests; usually 17.9K'),
+spark('errors', '%', pct, [0.1, 0.1, 0.2, 0.1, 0.1, 0.3, 0.6, 0.9, 1.1, 1.0, 1.2, 1.3], 0.1, true, '5xx from tsong; usually 0.1%'),
+spark('saturation', '%', (v) => String(Math.round(v)), [38, 40, 41, 39, 42, 44, 43, 45, 47, 46, 48, 49], 40, true, 'busiest replica CPU; usually 40%'),
+],
+verdict: verdicts[state] ?? verdicts.degraded,
+goConfig: (e) => this.go(e, 'revisions'),
+panels: [
+panel('needs action', 'danger', 'alert', 'Nothing needs action.', [
+item("okta's JWKS refresh is failing", 'The cached keys expire at 14:12. After that, every okta token is refused.', 'issuer okta · since 08:27', 'trust'),
+item("Config c71a5e9 won't load", 'Every replica rejected it: billing.test asks for ES384, and there is no active ES384 key.', 'today, 11:40', 'revisions'),
+item('Replicas serve different revisions', 'replica-d serves 3f9c2a1. There, orders.test still allows orders.delete.', '3 of 4 on 8b0e6d4 · since 09:30', 'revisions'),
+]),
+panel('coming due', 'warning', 'warning', 'Nothing due in the next 30 days.', [
+item('Signing key rs256-2026-05 expires in 6 days', 'The only RS256 key; payments.test and legacy.test sign with it. No successor is published.', 'expires 2026-11-29', 'keys'),
+item('Scheduled maintenance', 'The admin listener restarts for [DURATION]. The gateway and token endpoint go on.', '[DATE]', 'status'),
+]),
+panel('unusual activity', 'brand', 'notice', 'Nothing unusual in the last 24 hours.', [
+item('okta:svc-crawler is sweeping route hosts', 'It called 38 of 42 route hosts in 10 minutes; it usually calls 2. 71% were refused for scope.', 'caller · today, 11:52', 'callers'),
+item('typ JWT refusals from one address', '[CLIENT ADDRESS] sent 2,400 tokens with typ JWT to entra routes in the last hour; usually about 10.', 'client address · the last hour', 'watch'),
+item('reports.test is refusing 1.9%', 'It usually refuses 0.6%. Most refusals are for a missing tsong audience.', 'route · today', 'routes'),
+]),
+],
+};
+}
+}
+</script>
+</body>
+</html>

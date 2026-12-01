@@ -1,0 +1,347 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "AttentionMark-hz2a.dc.html": {
+      "h": 120,
+      "is_interactive": true,
+      "title": "attention mark",
+      "w": 254,
+      "x": 501,
+      "y": -2855
+    },
+    "AttentionMarks-8ugh.dc.html": {
+      "h": 72,
+      "is_interactive": true,
+      "title": "attention marks",
+      "w": 720,
+      "x": 501,
+      "y": -2678
+    },
+    "OrigTsongRoute-eeu7.dc.html": {
+      "h": 1000,
+      "is_interactive": true,
+      "title": "route page",
+      "w": 1280,
+      "x": 4501,
+      "y": -931
+    },
+    "SignIn.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Sign in",
+      "w": 1280,
+      "x": -3312,
+      "y": -2606
+    },
+    "SparkPanel-aueu.dc.html": {
+      "h": 248,
+      "is_interactive": true,
+      "title": "spark panel",
+      "w": 272,
+      "x": 1301,
+      "y": -2855
+    },
+    "TsongHeader-gqgj.dc.html": {
+      "h": 76,
+      "is_interactive": true,
+      "title": "header",
+      "w": 1800,
+      "x": -1499,
+      "y": -2701
+    },
+    "TsongNav-siv9.dc.html": {
+      "h": 1440,
+      "is_interactive": true,
+      "title": "tsong navigation",
+      "w": 3460,
+      "x": -1499,
+      "y": -4415
+    },
+    "TsongPaneAlerts-mg3b.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "alerts",
+      "w": 1920,
+      "x": 501,
+      "y": -2536
+    },
+    "TsongPaneCallers-wuw1.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "callers",
+      "w": 1920,
+      "x": 12501,
+      "y": -2536
+    },
+    "TsongPaneConfig-g1pl.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "config",
+      "w": 1920,
+      "x": 14501,
+      "y": -2536
+    },
+    "TsongPaneExplain-ottk.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "explain",
+      "w": 1920,
+      "x": 10501,
+      "y": -2536
+    },
+    "TsongPaneHelp-mthg.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "help",
+      "w": 1920,
+      "x": 18501,
+      "y": -2536
+    },
+    "TsongPaneKeys-0xgi.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "keys",
+      "w": 1920,
+      "x": 8501,
+      "y": -2536
+    },
+    "TsongPaneRoutes-v7gv.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "routes",
+      "w": 1920,
+      "x": 4501,
+      "y": -2536
+    },
+    "TsongPaneStart-nvps.dc.html": {
+      "h": 1004,
+      "is_interactive": true,
+      "title": "tsong",
+      "w": 1920,
+      "x": -1499,
+      "y": -2536
+    },
+    "TsongPaneStatus-w5pj.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "status",
+      "w": 1920,
+      "x": 16501,
+      "y": -2536
+    },
+    "TsongPaneTrust-2bfd.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "trust",
+      "w": 1920,
+      "x": 6501,
+      "y": -2536
+    },
+    "TsongPaneWatch-ikjh.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "watch",
+      "w": 1920,
+      "x": 2501,
+      "y": -2536
+    },
+    "WaAlerts.dc.html": {
+      "h": 1360,
+      "is_interactive": true,
+      "title": "alerts",
+      "w": 1920,
+      "x": -1312,
+      "y": 600
+    },
+    "WaCallers.dc.html": {
+      "h": 816,
+      "is_interactive": true,
+      "title": "activity - callers",
+      "w": 1920,
+      "x": 4688,
+      "y": 600
+    },
+    "WaConfig.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "config - revisions",
+      "w": 1920,
+      "x": 14688,
+      "y": 600
+    },
+    "WaExplain.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "config - explain",
+      "w": 1920,
+      "x": 12688,
+      "y": 600
+    },
+    "WaHelp.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "help",
+      "w": 1920,
+      "x": 24688,
+      "y": 600
+    },
+    "WaHome.dc.html": {
+      "h": 1096,
+      "is_interactive": true,
+      "title": "home",
+      "w": 1920,
+      "x": -3312,
+      "y": 600
+    },
+    "WaKeys.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "config - keys",
+      "w": 1920,
+      "x": 8688,
+      "y": 600
+    },
+    "WaPage.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "page shell",
+      "w": 1920,
+      "x": -3312,
+      "y": -626
+    },
+    "WaRoutes.dc.html": {
+      "h": 2048,
+      "is_interactive": true,
+      "title": "activity - routes",
+      "w": 1920,
+      "x": 2688,
+      "y": 600
+    },
+    "WaRoutesConfig.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "config - routes",
+      "w": 1920,
+      "x": 10688,
+      "y": 600
+    },
+    "WaSignIn.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "sign in",
+      "w": 1920,
+      "x": -5312,
+      "y": 600
+    },
+    "WaStatus.dc.html": {
+      "h": 1640,
+      "is_interactive": true,
+      "title": "status - health",
+      "w": 1920,
+      "x": 16688,
+      "y": 600
+    },
+    "WaStatusObjectives.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "status - objectives",
+      "w": 1920,
+      "x": 20688,
+      "y": 600
+    },
+    "WaStatusSignals.dc.html": {
+      "h": 1344,
+      "is_interactive": true,
+      "title": "status - signals",
+      "w": 1920,
+      "x": 22688,
+      "y": 600
+    },
+    "WaTrust.dc.html": {
+      "h": 1464,
+      "is_interactive": true,
+      "title": "config - trust",
+      "w": 1920,
+      "x": 6688,
+      "y": 600
+    },
+    "WaWatch.dc.html": {
+      "h": 1208,
+      "is_interactive": true,
+      "title": "activity - watch",
+      "w": 1920,
+      "x": 688,
+      "y": 600
+    },
+    "DzToolbar.dc.html": {
+      "x": -3312,
+      "y": 2000,
+      "w": 1400,
+      "h": 96,
+      "is_interactive": true,
+      "title": "component - list toolbar"
+    },
+    "DzFilter.dc.html": {
+      "x": -1832,
+      "y": 2000,
+      "w": 1400,
+      "h": 480,
+      "is_interactive": true,
+      "title": "component - filter"
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-22T21:30:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [],
+  "notes": {},
+  "order": [
+    "SignIn.dc.html",
+    "TsongPaneStart-nvps.dc.html",
+    "OrigTsongRoute-eeu7.dc.html",
+    "TsongPaneAlerts-mg3b.dc.html",
+    "TsongPaneWatch-ikjh.dc.html",
+    "TsongPaneRoutes-v7gv.dc.html",
+    "TsongPaneTrust-2bfd.dc.html",
+    "TsongPaneKeys-0xgi.dc.html",
+    "TsongPaneExplain-ottk.dc.html",
+    "TsongPaneCallers-wuw1.dc.html",
+    "TsongPaneConfig-g1pl.dc.html",
+    "TsongPaneStatus-w5pj.dc.html",
+    "TsongPaneHelp-mthg.dc.html",
+    "TsongHeader-gqgj.dc.html",
+    "TsongNav-siv9.dc.html",
+    "AttentionMark-hz2a.dc.html",
+    "AttentionMarks-8ugh.dc.html",
+    "SparkPanel-aueu.dc.html",
+    "WaPage.dc.html",
+    "WaHome.dc.html",
+    "WaAlerts.dc.html",
+    "WaWatch.dc.html",
+    "WaRoutes.dc.html",
+    "WaTrust.dc.html",
+    "WaKeys.dc.html",
+    "WaExplain.dc.html",
+    "WaCallers.dc.html",
+    "WaConfig.dc.html",
+    "WaStatus.dc.html",
+    "WaHelp.dc.html",
+    "WaSignIn.dc.html",
+    "WaRoutesConfig.dc.html",
+    "WaStatusObjectives.dc.html",
+    "WaStatusSignals.dc.html",
+    "DzToolbar.dc.html",
+    "DzFilter.dc.html"
+  ],
+  "pages": [],
+  "title": "Tsong Metro"
+}

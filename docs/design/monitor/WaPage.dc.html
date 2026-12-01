@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong page shell</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-surface dz-shell">
+<wa-page mobile-breakpoint="768px">
+<sc-if value="{{showBanner}}" hint-placeholder-val="{{ false }}"><div slot="banner" class="dz-slot-banner"><div class="dz-bar">[SYSTEM MESSAGE]</div></div></sc-if>
+<header slot="header" class="dz-slot-header"><div class="dz-bar dz-bar-header">
+<a href="#" class="dz-logo" onClick="{{goHome}}">tsong</a>
+<div class="dz-search"><wa-input type="search" size="s" placeholder="search routes, issuers, subjects" aria-label="Search" with-clear></wa-input></div>
+<div class="dz-user"><wa-dropdown placement="bottom-end">
+<wa-button slot="trigger" appearance="plain" size="s" with-caret>[SIGNED IN USER NAME]</wa-button>
+<wa-dropdown-item value="sign-out">sign out</wa-dropdown-item>
+</wa-dropdown></div>
+</div></header>
+<nav slot="navigation" aria-label="Pages" class="dz-slot-nav dz-nav">
+<ul>
+<sc-for list="{{menu}}" as="m" hint-placeholder-count="6"><li>
+<sc-if value="{{m.page}}" hint-placeholder-val="{{ true }}"><a href="#" class="{{m.cls}}" onClick="{{m.go}}" aria-current="{{m.current}}">{{m.name}}</a></sc-if>
+<sc-if value="{{m.group}}" hint-placeholder-val="{{ false }}"><details class="dz-nav-group" open><summary>{{m.name}}</summary><ul><sc-for list="{{m.items}}" as="p" hint-placeholder-count="4"><li><a href="#" class="{{p.cls}}" onClick="{{p.go}}" aria-current="{{p.current}}">{{p.name}}</a></li></sc-for></ul></details></sc-if>
+</li></sc-for>
+</ul>
+</nav>
+<sc-if value="{{showTitle}}" hint-placeholder-val="{{ false }}"><header slot="main-header" class="dz-slot-main-header"><h1 class="dz-page-title">{{title}}</h1></header></sc-if>
+<main class="dz-slot-main">
+<sc-if value="{{show.home}}" hint-placeholder-val="{{ true }}"><dc-import name="WaHome" on-go="{{goTo}}" hint-size="100%,800px"></dc-import></sc-if>
+<sc-if value="{{show.alerts}}" hint-placeholder-val="{{ false }}"><dc-import name="WaAlerts" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.watch}}" hint-placeholder-val="{{ false }}"><dc-import name="WaWatch" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.routes}}" hint-placeholder-val="{{ false }}"><dc-import name="WaRoutes" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.trust}}" hint-placeholder-val="{{ false }}"><dc-import name="WaTrust" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.keys}}" hint-placeholder-val="{{ false }}"><dc-import name="WaKeys" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.explain}}" hint-placeholder-val="{{ false }}"><dc-import name="WaExplain" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.callers}}" hint-placeholder-val="{{ false }}"><dc-import name="WaCallers" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.revisions}}" hint-placeholder-val="{{ false }}"><dc-import name="WaConfig" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.routeConfig}}" hint-placeholder-val="{{ false }}"><dc-import name="WaRoutesConfig" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.status}}" hint-placeholder-val="{{ false }}"><dc-import name="WaStatus" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.statusObjectives}}" hint-placeholder-val="{{ false }}"><dc-import name="WaStatusObjectives" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.statusSignals}}" hint-placeholder-val="{{ false }}"><dc-import name="WaStatusSignals" hint-size="100%,600px"></dc-import></sc-if>
+<sc-if value="{{show.help}}" hint-placeholder-val="{{ false }}"><dc-import name="WaHelp" hint-size="100%,600px"></dc-import></sc-if>
+</main>
+<footer slot="footer" class="dz-slot-footer"><div class="dz-bar wa-cluster"><span>© [YEAR] Dzong Labs</span><span>tsong [VERSION]</span></div></footer>
+</wa-page>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["home","alerts","watch","routes","callers","trust","keys","route-config","explain","revisions","status","status-objectives","status-signals","help"],"default":"home"},"showBanner":{"editor":"boolean","default":false},"$preview":{"width":1920,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { at: null };
+}
+renderVals() {
+const pages = {
+home: { name: 'home', title: 'home' },
+alerts: { name: 'alerts', title: 'alerts' },
+watch: { name: 'watch', title: 'watch' },
+routes: { name: 'routes', title: 'routes' },
+callers: { name: 'callers', title: 'callers' },
+trust: { name: 'trust', title: 'trust' },
+keys: { name: 'keys', title: 'keys' },
+'route-config': { name: 'routes', title: 'routes config', show: 'routeConfig' },
+explain: { name: 'explain', title: 'explain' },
+revisions: { name: 'revisions', title: 'config revisions' },
+status: { name: 'health', title: 'health' },
+'status-objectives': { name: 'objectives', title: 'objectives', show: 'statusObjectives' },
+'status-signals': { name: 'signals', title: 'signals', show: 'statusSignals' },
+help: { name: 'help', title: 'help' },
+};
+const layout = ['home', 'alerts', { group: 'pinned', items: ['explain'] }, { group: 'activity', items: ['watch', 'routes', 'callers'] }, { group: 'config', items: ['trust', 'keys', 'route-config', 'explain', 'revisions'] }, { group: 'status', items: ['status', 'status-objectives', 'status-signals'] }, 'help'];
+const at = this.state.at || this.props.current || 'home';
+const current = pages[at] ? at : 'home';
+const go = (name) => (e) => { e?.preventDefault?.(); this.setState({ at: name }); };
+const show = {};
+Object.keys(pages).forEach((id) => { show[pages[id].show || id] = id === current; });
+const link = (id) => ({ page: true, group: false, name: pages[id].name, go: go(id), current: id === current ? 'page' : 'false', cls: id === current ? 'current' : '' });
+return {
+show,
+showBanner: this.props.showBanner ?? false,
+title: pages[current].title,
+showTitle: current !== 'home',
+goHome: go('home'),
+goTo: (name) => this.setState({ at: name }),
+menu: layout.map((m) => (typeof m === 'string' ? link(m) : { page: false, group: true, name: m.group, items: m.items.map(link) })),
+};
+}
+}
+</script>
+</body>
+</html>

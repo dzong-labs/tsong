@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong trust content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-2xl">
+<p class="dz-prose">2 trusted issuers. A token from any other issuer is refused 401 at the gateway. Each issuer's JWKS refreshes in the background every 15 minutes and expires after <span class="dz-code">jwks_max_age</span>, 6 h, without a good fetch.</p>
+<sc-for list="{{issuers}}" as="iss" hint-placeholder-count="2">
+<section class="wa-stack wa-gap-m" aria-labelledby="issuer-{{iss.name}}">
+<div class="dz-item">
+<span class="dz-mark dz-mark-{{iss.mark}}"><wa-icon src="{{iss.icon}}" label="{{iss.stateLabel}}"></wa-icon></span>
+<div class="wa-stack wa-gap-2xs">
+<h2 id="issuer-{{iss.name}}" class="dz-section-title">{{iss.name}}</h2>
+<p>{{iss.status}}</p>
+<p class="wa-caption-m dz-quiet">{{iss.meta}}</p>
+</div>
+</div>
+<div class="wa-grid wa-gap-l dz-grid-tiles" role="list" aria-label="{{iss.name}} numbers">
+<sc-for list="{{iss.tiles}}" as="tile" hint-placeholder-count="4">
+<wa-card role="listitem">
+<div class="wa-stack wa-gap-xs">
+<span class="dz-quiet">{{tile.label}}</span>
+<span class="dz-tile-value">{{tile.value}}</span>
+<span class="wa-caption-m {{tile.deltaClass}}">{{tile.delta}}</span>
+<svg class="dz-spark" viewBox="0 0 110 40" preserveAspectRatio="none" role="img" aria-label="{{tile.trendLabel}}">
+<polyline points="{{tile.points}}"></polyline>
+<sc-for list="{{tile.hits}}" as="hit" hint-placeholder-count="12"><rect x="{{hit.x}}" y="0" width="10" height="40"><title>{{hit.label}}</title></rect></sc-for>
+<circle class="now" cx="{{tile.nowX}}" cy="{{tile.nowY}}" r="4"></circle>
+</svg>
+<span class="wa-caption-s dz-quiet">the last hour, every 5 minutes</span>
+</div>
+</wa-card>
+</sc-for>
+</div>
+<wa-card>
+<div class="dz-card-sections">
+<section class="wa-stack wa-gap-m" aria-label="settings">
+<h3 class="dz-card-title">settings</h3>
+<div class="wa-stack wa-gap-m">
+<div class="wa-stack wa-gap-3xs"><span class="dz-code">{{iss.url}}</span><span class="dz-quiet">{{iss.provider}}</span></div>
+<dl class="dz-fields"><sc-for list="{{iss.settings}}" as="f" hint-placeholder-count="4"><dt class="{{f.kcls}}">{{f.k}}</dt><dd class="{{f.vcls}}">{{f.v}}</dd></sc-for></dl>
+<sc-if value="{{iss.loosened}}" hint-placeholder-val="{{ false }}"><div class="dz-item"><span class="dz-mark dz-mark-warning"><wa-icon src="{{iss.warnIcon}}" label="warning"></wa-icon></span><span><strong>loosened.</strong> {{iss.loosenedText}}</span></div></sc-if>
+</div>
+</section>
+<section class="wa-stack wa-gap-m" aria-label="jwks">
+<h3 class="dz-card-title">jwks</h3>
+<div class="wa-stack wa-gap-m">
+<span>{{iss.fetched}}</span>
+<dl class="dz-fields dz-fields-keys"><dt>kid</dt><dd>cached until</dd><sc-for list="{{iss.kids}}" as="k" hint-placeholder-count="2"><dt>{{k.kid}}</dt><dd class="{{k.cls}}">{{k.until}}</dd></sc-for></dl>
+<span class="{{iss.failureCls}}">{{iss.failure}}</span>
+</div>
+</section>
+<section class="wa-stack wa-gap-m" aria-label="refusals, 24 hours">
+<h3 class="dz-card-title">refusals, 24 hours</h3>
+<div class="wa-stack wa-gap-m">
+<dl class="dz-fields dz-fields-figures"><sc-for list="{{iss.refusals}}" as="r" hint-placeholder-count="4"><dt>{{r.reason}}</dt><dd>{{r.n}}</dd></sc-for></dl>
+<a href="#callers" onClick="{{iss.goCallers}}">{{iss.who}}</a>
+</div>
+</section>
+</div>
+</wa-card>
+</section>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onGo":{"editor":null},"$preview":{"width":1920,"height":1464}}'>
+class Component extends DCLogic {
+renderVals() {
+const icons = {
+warning: '/_blob/541250f3eeefcb2b7972b49433a5389b',
+clear: '/_blob/8349fce849a8a70fa3ff62e5fea7eefc',
+};
+const spark = (label, unit, fmt, values, usual, upIsBad, deltaText) => {
+const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+const y = (v) => (36 - ((v - lo) / span) * 32).toFixed(1);
+const x = (i) => (5 + i * 9.09).toFixed(1);
+const now = values[values.length - 1];
+const worse = upIsBad ? now > usual * 1.2 + 0.001 : now < usual * 0.8;
+return {
+label, value: fmt(now) + unit, delta: deltaText,
+deltaClass: worse ? 'dz-off' : 'dz-quiet',
+points: values.map((v, i) => x(i) + ',' + y(v)).join(' '),
+nowX: x(values.length - 1), nowY: y(now),
+hits: values.map((v, i) => ({ x: (i * 9.09).toFixed(1), label: (i === values.length - 1 ? 'now' : (55 - i * 5) + ' min ago') + ': ' + fmt(v) + unit })),
+trendLabel: label + ' over the last hour: from ' + fmt(values[0]) + unit + ' to ' + fmt(now) + unit,
+};
+};
+const pct = (v) => v.toFixed(1);
+const goCallers = (e) => { if (this.props.onGo) { e?.preventDefault?.(); this.props.onGo('callers'); } };
+const kv = (k, v, code) => ({ k, v, kcls: code ? 'dz-code' : '', vcls: code ? 'dz-code' : '' });
+const n = (v) => Math.round(v).toLocaleString('en-US');
+const hrs = (v) => v.toFixed(1);
+return {
+issuers: [
+{
+name: 'okta', icon: icons.warning, mark: 'warning', stateLabel: 'degraded',
+status: "JWKS refresh is failing. The cached keys expire at 14:12; after that, every okta token is refused.",
+meta: 'last fetched 08:12 · fetches time out after 5 s · since 08:27',
+url: 'https://idp.example.org/oauth2/default', provider: 'Okta · added in 3f9c2a1',
+settings: [kv('validation mode', 'jwt, signature checked locally'), kv('algorithms', 'RS256'), kv('token_types', 'at+jwt', true), kv('require_token_type', 'false · loosened', true)],
+loosened: true, warnIcon: icons.warning, loosenedText: 'okta sends no typ, so a token without one is accepted. That gives up explicit typing: an ID token signed by the same keys could pass as an access token.',
+fetched: 'last good fetch 08:12, 4 hours ago',
+kids: [{ kid: 'okta-a1', until: '14:12 today, in 2 h', cls: 'dz-off' }, { kid: 'okta-a2', until: '14:12 today, in 2 h', cls: 'dz-off' }],
+failure: 'last failure 12:00: connection timed out after 5 s, 15 in a row since 08:27', failureCls: '',
+refusals: [{ reason: 'scope not in allow, or required', n: '1,240' }, { reason: 'token expired', n: '96' }, { reason: 'audience missing tsong', n: '64' }, { reason: 'bad signature', n: '4' }],
+who: '1,160 of the scope refusals came from okta:svc-crawler', goCallers,
+tiles: [
+spark('refused', '%', pct, [0.6, 0.7, 0.6, 0.8, 1.1, 1.6, 2.2, 2.8, 3.4, 3.9, 4.4, 4.8], 0.6, true, 'usually 0.6%'),
+spark('key misses', '', n, [0, 0, 0, 1, 3, 6, 10, 15, 21, 26, 32, 37], 0, true, 'unknown kid · usually 0'),
+spark('keys age', ' h', hrs, [2.9, 3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4.0], 1.5, true, 'expire at 6 h · usually under 1.5 h'),
+spark('exchanges', '/min', n, [1180, 1210, 1190, 1240, 1220, 1200, 1230, 1250, 1210, 1240, 1260, 1230], 1220, false, 'usually 1,220/min'),
+],
+},
+{
+name: 'entra', icon: icons.clear, mark: 'clear', stateLabel: 'serving',
+status: 'Serving. Keys refreshed on schedule.',
+meta: 'last fetched 11:58 · next refresh 16:28',
+url: 'https://login.example.com/v2.0', provider: 'Entra ID',
+settings: [kv('validation mode', 'jwt, signature checked locally'), kv('algorithms', 'RS256'), kv('token_types', 'at+jwt', true), kv('require_token_type', 'true', true)],
+loosened: false, warnIcon: icons.warning, loosenedText: '',
+fetched: 'last fetch 11:58, 12 minutes ago',
+kids: [{ kid: 'entra-k1', until: '17:58 today', cls: '' }, { kid: 'entra-k2', until: '17:58 today', cls: '' }],
+failure: 'last failure: none in 30 days', failureCls: 'dz-quiet',
+refusals: [{ reason: 'typ JWT not accepted', n: '2,610' }, { reason: 'token expired', n: '410' }, { reason: 'audience missing tsong', n: '380' }, { reason: 'kid not in JWKS', n: '12' }],
+who: '2,410 of the typ refusals came from [CLIENT ADDRESS]', goCallers,
+tiles: [
+spark('refused', '%', pct, [1.0, 1.1, 0.9, 1.0, 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.8, 1.9], 1.0, true, 'usually 1.0% · typ JWT from one address'),
+spark('key misses', '', n, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0, true, 'unknown kid · usually 0'),
+spark('keys age', ' h', hrs, [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4], 1.5, true, 'expire at 6 h · renews at 4.5 h'),
+spark('exchanges', '/min', n, [4720, 4880, 4810, 4960, 4880, 4800, 5070, 4850, 4990, 4860, 5040, 4970], 4900, false, 'usually 4,900/min'),
+],
+},
+],
+};
+}
+}
+</script>
+</body>
+</html>

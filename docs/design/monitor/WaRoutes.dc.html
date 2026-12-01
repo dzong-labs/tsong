@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong routes content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-l">
+
+<wa-card>
+<div slot="header" class="wa-split">
+<h2 class="dz-card-title">failing routes</h2>
+<wa-badge variant="danger" pill>{{failingCount}}</wa-badge>
+</div>
+<ol class="dz-list wa-stack wa-gap-l">
+<sc-for list="{{failing}}" as="f" hint-placeholder-count="3">
+<li class="dz-item">
+<span class="dz-mark dz-mark-{{f.mark}}"><wa-icon src="{{f.icon}}" label="{{f.label}}"></wa-icon></span>
+<div class="wa-stack wa-gap-2xs">
+<h3 class="dz-item-title">{{f.title}}</h3>
+<p>{{f.body}}</p>
+<sc-if value="{{f.link}}" hint-placeholder-val="{{ true }}"><a href="#watch" onClick="{{f.go}}">see its events</a></sc-if>
+</div>
+</li>
+</sc-for>
+</ol>
+</wa-card>
+
+<dc-import name="DzToolbar" groups="{{toolbarGroups}}" filter="{{activeFilter}}" on-pick="{{pick}}" on-filter="{{openFilter}}" on-clear="{{clearFilter}}" hint-size="100%,40px"></dc-import>
+
+<p class="dz-quiet">{{caption}}</p>
+
+<ol class="dz-list wa-stack wa-gap-m" aria-label="Busiest routes">
+<sc-for list="{{routes}}" as="rt" hint-placeholder-count="6">
+<li><a href="#route-config" onClick="{{rt.open}}" class="dz-card-link" aria-label="{{rt.host}}"><wa-card>
+<div slot="header" class="wa-stack wa-gap-3xs"><h3 class="dz-card-title">{{rt.host}}</h3><span class="dz-code dz-quiet">→ {{rt.downstream}}</span></div>
+<div class="dz-split-row">
+<div class="wa-stack wa-gap-3xs"><span class="dz-tile-value">{{rt.exchanges}}</span><span class="wa-caption-m dz-quiet">{{rt.summary}}</span></div>
+<dl class="dz-fields">
+<dt>audience</dt><dd>{{rt.audience}}</dd>
+<dt>scope</dt><dd>{{rt.scope}}</dd>
+<dt>signs with</dt><dd>{{rt.alg}}</dd>
+<dt>client IPs</dt><dd>{{rt.clients}}</dd>
+</dl>
+</div>
+</wa-card></a></li>
+</sc-for>
+</ol>
+
+</div>
+
+<dc-import name="DzFilter" open="{{filterOpen}}" label="filter routes" query="scope = orders.* and alg = " values="{{filterValues}}" values-title="values of alg across 42 routes" recent="{{filterRecent}}" fields="{{filterFields}}" on-apply="{{applyFilter}}" on-close="{{closeFilter}}" hint-size="100%,0px"></dc-import>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sort":{"editor":"enum","options":["busiest","refused","changed","name"],"default":"busiest"},"showFilter":{"editor":"boolean","default":false},"onGo":{"editor":null},"$preview":{"width":1920,"height":2048}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sort: null, filter: '', filterOpen: !!props.showFilter };
+}
+go(e, name) {
+if (this.props.onGo) {
+e?.preventDefault?.();
+this.props.onGo(name);
+}
+}
+renderVals() {
+const sort = this.state.sort || this.props.sort || 'busiest';
+const r = (host, downstream, n, refused, usual, audience, scope, alg, clients, changed, changedAt) => ({ host, downstream, n, refusedN: refused, usual, audience, scope, alg, clients, changed, changedAt });
+const all = [
+r('reports.test', 'https://reports.internal', 840000, 1.9, 0.6, 'require tsong · allow api://reports', 'require reports.read · deny reports.admin', 'ES256', '[CLIENT RANGE 2]', 'yesterday, 16:05 (3f9c2a1)', 3),
+r('orders.test', 'https://orders.internal:8443', 2140000, 0.7, null, 'require tsong · allow api://orders', 'require orders.read · allow orders.read, orders.write', 'ES256', 'any', 'today, 09:30 (8b0e6d4)', 4),
+r('inventory.test', 'http://inventory.internal:8080', 1310000, 0.3, null, 'require tsong', 'allow inventory.read, inventory.write', 'ES256', 'any', '6 days ago', 1),
+r('search.test', 'https://search.internal', 960000, 0.4, null, 'require tsong', 'require search.query', 'ES256', 'any', 'today, 09:30 (8b0e6d4)', 4),
+r('payments.test', 'https://payments.internal', 410000, 0.2, null, 'require tsong, api://payments', 'require payments.write · deny payments.refund', 'RS256, the downstream checks nothing else', '[CLIENT RANGE 1]', '3 days ago (5e81c3a)', 2),
+r('legacy.test', 'http://legacy.internal:8080', 120000, 4.6, 4.0, 'require tsong · deny api://payments', 'require legacy.read', 'RS256', '[CLIENT RANGE 3]', '2 weeks ago', 0),
+];
+const order = {
+busiest: (a, b) => b.n - a.n,
+refused: (a, b) => b.refusedN - a.refusedN,
+changed: (a, b) => b.changedAt - a.changedAt,
+name: (a, b) => a.host.localeCompare(b.host),
+}[sort];
+let list = all.slice().sort(order);
+if (this.state.filter) list = list.filter((x) => x.host.startsWith('orders'));
+const num = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : Math.round(n / 1000) + ' k');
+const captions = { busiest: 'busiest', refused: 'most refused', changed: 'most recently changed', name: 'first by name' };
+const toggle = (items, current, key) => items.map(([id, label]) => ({
+label, pressed: id === current ? 'true' : 'false',
+appearance: id === current ? 'filled' : 'outlined', variant: id === current ? 'brand' : 'neutral',
+go: () => this.setState({ [key]: id }),
+}));
+return {
+failingCount: '2',
+failing: [
+{ mark: 'alert', icon: '/_blob/ab3164adec04b74355f79bd8080a032d', label: 'alert', link: true, go: (e) => this.go(e, 'watch'), title: "legacy.test's downstream is failing", body: '12% of requests got 502 from http://legacy.internal:8080 since 11:40; usually under 0.1%. Callers of legacy.test see errors now.' },
+{ mark: 'warning', icon: '/_blob/541250f3eeefcb2b7972b49433a5389b', label: 'warning', link: true, go: (e) => this.go(e, 'watch'), title: 'reports.test is refusing 1.9%', body: 'It usually refuses 0.6%. Most refusals are for a missing tsong audience.' },
+{ mark: 'clear', icon: '/_blob/8349fce849a8a70fa3ff62e5fea7eefc', label: 'all clear', link: false, go: null, title: 'No downstream timeouts', body: "No 504s from any route's downstream in 24 hours." },
+],
+filterOpen: this.state.filterOpen,
+toolbarGroups: [{ name: 'sort', label: 'Sort by', options: [['busiest', 'busiest'], ['refused', 'most refused'], ['changed', 'recently changed'], ['name', 'name']], value: sort }],
+pick: (name, id) => this.setState({ [name]: id }),
+filterValues: [{ value: 'RS256', count: '2 routes' }, { value: 'ES256', count: '40 routes' }],
+filterRecent: ['downstream = *payments*', 'client != any', 'audience = api://orders and scope != orders.read'],
+filterFields: [{"name": "host", "meaning": "a route host, such as orders.test or pay*"}, {"name": "downstream", "meaning": "the downstream URL"}, {"name": "audience", "meaning": "an audience the route allows, requires or denies"}, {"name": "scope", "meaning": "a scope the route allows, requires or denies"}, {"name": "alg", "meaning": "the signing algorithm, such as ES256"}, {"name": "client", "meaning": "a client address or range in its allow list, or any"}],
+caption: 'The ' + list.length + ' ' + captions[sort] + ' of 42, by exchanges in the last 24 hours',
+hasFilter: this.state.filter !== '', activeFilter: this.state.filter,
+routes: list.map((x) => ({
+host: x.host, downstream: x.downstream, exchanges: num(x.n),
+summary: 'exchanges in 24 hours, ' + x.refusedN.toFixed(1) + '% refused' + (x.usual !== null ? ', usually ' + x.usual.toFixed(1) + '%' : ''),
+audience: x.audience, scope: x.scope, alg: x.alg, clients: x.clients,
+open: (e) => this.go(e, 'route-config'),
+})),
+openFilter: () => this.setState({ filterOpen: true }),
+closeFilter: () => this.setState({ filterOpen: false }),
+applyFilter: (q) => this.setState({ filter: q || 'host = orders.*', filterOpen: false }),
+clearFilter: () => this.setState({ filter: '' }),
+};
+}
+}
+</script>
+</body>
+</html>

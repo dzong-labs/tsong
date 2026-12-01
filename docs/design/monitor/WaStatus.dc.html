@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong status health content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-2xl">
+<wa-card>
+<div slot="header" class="wa-split dz-baseline">
+<h2 class="dz-card-title">the last 24 hours</h2>
+<div class="wa-cluster wa-gap-m wa-caption-m dz-quiet">
+<span class="dz-legend"><span class="dz-cell"></span>serving</span>
+<span class="dz-legend"><span class="dz-cell dz-cell-warn"></span>degraded</span>
+<span class="dz-legend"><span class="dz-cell dz-cell-down"></span>down</span>
+</div>
+</div>
+<div class="wa-stack wa-gap-m">
+<div class="dz-hours" role="table" aria-label="Service health by hour, the last 24 hours">
+<span class="dz-hours-head" role="columnheader">service</span><span class="dz-hours-head" role="columnheader">version</span>
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="24"><span class="dz-hours-head" role="columnheader">{{h.label}}</span></sc-for>
+<sc-for list="{{services}}" as="svc" hint-placeholder-count="6">
+<span role="rowheader">{{svc.name}}</span><span class="dz-quiet wa-caption-m">{{svc.version}}</span>
+<sc-for list="{{svc.cells}}" as="cell" hint-placeholder-count="24"><span class="dz-cell {{cell.cls}}" role="cell" title="{{cell.label}}" aria-label="{{cell.label}}"></span></sc-for>
+</sc-for>
+</div>
+<p class="wa-caption-m dz-quiet dz-prose">Listeners on every replica: gateway, token endpoint, admin (<span class="dz-code">/metrics</span>, <span class="dz-code">/status</span>) and health. The entra and okta rows show whether Tsong can reach each issuer's JWKS.</p>
+</div>
+</wa-card>
+
+<sc-for list="{{days}}" as="day" hint-placeholder-count="3">
+<section class="wa-stack wa-gap-m" aria-label="{{day.name}}">
+<h2 class="dz-section-title">{{day.name}}</h2>
+<ol class="dz-list wa-stack wa-gap-m">
+<sc-for list="{{day.items}}" as="it" hint-placeholder-count="2">
+<li><wa-card>
+<div slot="header" class="wa-split dz-baseline">
+<div class="dz-item"><span class="dz-mark dz-mark-{{it.mark}}"><wa-icon src="{{it.icon}}" label="{{it.markLabel}}"></wa-icon></span><h3 class="dz-card-title">{{it.title}}</h3></div>
+<span class="wa-caption-m dz-quiet">{{it.when}}</span>
+</div>
+<div class="wa-stack wa-gap-s">
+<p>{{it.body}}</p>
+<sc-if value="{{it.strip}}" hint-placeholder-val="{{ true }}">
+<svg class="dz-daybar" viewBox="0 0 240 6" preserveAspectRatio="none" role="img" aria-label="{{it.stripLabel}}">
+<rect class="track" x="0" y="0" width="240" height="6"></rect>
+<rect class="{{it.spanCls}}" x="{{it.x}}" y="0" width="{{it.w}}" height="6"></rect>
+<sc-if value="{{it.showNow}}" hint-placeholder-val="{{ true }}"><rect class="now" x="121.2" y="0" width="1" height="6"></rect></sc-if>
+</svg>
+</sc-if>
+</div>
+</wa-card></li>
+</sc-for>
+</ol>
+</section>
+</sc-for>
+<div><wa-button size="s" appearance="outlined">see more</wa-button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1640}}'>
+class Component extends DCLogic {
+renderVals() {
+const hours = [];
+for (let i = 0; i < 24; i++) hours.push(String((13 + i) % 24).padStart(2, '0'));
+const row = (name, version, at) => ({
+name, version,
+cells: hours.map((hour, i) => {
+const state = at(i);
+const word = state === 'down' ? 'down' : state === 'warn' ? 'degraded' : 'serving';
+return { cls: state === 'down' ? 'dz-cell-down' : state === 'warn' ? 'dz-cell-warn' : '', label: name + ' at ' + hour + ':00, ' + word };
+}),
+});
+const always = () => 'ok';
+const icons = { alert: '/_blob/ab3164adec04b74355f79bd8080a032d', warning: '/_blob/541250f3eeefcb2b7972b49433a5389b', notice: '/_blob/a6971e3daaccbf5c7eea287fb5822ee9', clear: '/_blob/8349fce849a8a70fa3ff62e5fea7eefc' };
+const words = { alert: 'alert', warning: 'warning', notice: 'notice', clear: 'resolved' };
+const hr = (t) => { const [h, m] = t.split(':').map(Number); return (h + m / 60) * 10; };
+const item = (mark, title, when, body, from, to, open, today) => ({
+mark, icon: icons[mark], markLabel: words[mark], title, when, body,
+strip: from !== null, x: from !== null ? hr(from).toFixed(1) : '0', w: from !== null ? Math.max(1, hr(to) - hr(from)).toFixed(1) : '0',
+spanCls: open ? (mark === 'alert' ? 'span-alert' : 'span-open') : 'span-resolved', showNow: !!today,
+stripLabel: from !== null ? (open ? 'from ' + from + ', still open' : from + ' to ' + to) : '',
+});
+return {
+hours: hours.map((h, i) => ({ label: i % 6 === 0 ? h : '' })),
+services: [
+row('gateway', '0.6.1', (i) => (i === 14 ? 'warn' : 'ok')),
+row('token endpoint', '0.6.1', (i) => (i === 14 ? 'warn' : 'ok')),
+row('JWKS fetch', '0.6.1', (i) => (i >= 19 ? 'warn' : 'ok')),
+row('admin', '0.6.1', always),
+row('entra', 'Entra ID', always),
+row('okta', 'Okta', (i) => (i >= 19 ? 'down' : 'ok')),
+],
+days: [
+{ name: 'today', items: [
+item('alert', 'JWKS fetch from okta failing', 'since 08:27', 'Fetches time out after 5 s. The cached keys expire at 14:12, and okta tokens are refused after that.', '08:27', '12:10', true, true),
+item('warning', 'c71a5e9 rejected on every replica', 'today, 11:40', 'Replicas go on serving 8b0e6d4. Nothing is down.', '11:40', '12:10', true, true),
+item('warning', "replica-d can't reach the config store", 'since 09:20', 'It serves 3f9c2a1 until a fetch succeeds.', '09:20', '12:10', true, true),
+item('clear', 'Exchange p99 reached 70 ms for 20 minutes', 'today, 03:00', 'Replicas restarted for 0.6.1 with empty exchange caches. Back under 50 ms by 03:25.', '03:00', '03:25', false, true),
+] },
+{ name: 'yesterday', items: [
+item('clear', 'Token endpoint returned 5xx to entra clients', 'yesterday, 22:10', "entra's discovery document timed out during its maintenance window. Resolved at 23:00 when entra came back; 1,800 requests failed.", '22:10', '23:00', false, false),
+] },
+{ name: 'upcoming', items: [
+item('notice', 'Scheduled maintenance', '[DATE]', 'The admin listener restarts for [DURATION]. The gateway and token endpoint go on.', null, null, false, false),
+] },
+],
+};
+}
+}
+</script>
+</body>
+</html>

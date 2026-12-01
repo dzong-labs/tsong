@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong sign in</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-surface dz-signin">
+<main class="dz-bar dz-signin-main">
+<div class="wa-cluster dz-signin-row">
+<div class="dz-signin-brand"><span class="dz-wordmark">tsong</span><span class="dz-wordmark-sub">monitor</span></div>
+<section aria-labelledby="signin-title" class="wa-stack wa-gap-m dz-signin-panel">
+<h1 id="signin-title" class="wa-heading-l">sign in</h1>
+<p>Watch your gateway, its routes and its token exchanges.</p>
+<div><wa-button variant="brand" href="WaPage.dc.html">sign in with [ORG IDP]</wa-button></div>
+<p class="dz-quiet">You'll sign in on your organization's page, then come back here. Tsong never sees your password.</p>
+</section>
+</div>
+</main>
+<footer class="dz-slot-footer"><div class="dz-bar wa-cluster"><a href="WaPage.dc.html">system status</a><span>© [YEAR] Dzong Labs</span><span>tsong [VERSION]</span></div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

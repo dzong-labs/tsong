@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tsong callers content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-board dz-surface">
+<div class="wa-stack wa-gap-2xl">
+
+<wa-card>
+<div slot="header" class="wa-split">
+<h2 class="dz-card-title">unusual activity</h2>
+<wa-badge variant="brand" pill>2</wa-badge>
+</div>
+<ol class="dz-list wa-stack wa-gap-l">
+<sc-for list="{{flagged}}" as="f" hint-placeholder-count="3">
+<li class="dz-item">
+<span class="dz-mark dz-mark-{{f.mark}}"><wa-icon src="{{f.icon}}" label="{{f.label}}"></wa-icon></span>
+<div class="wa-stack wa-gap-2xs">
+<h3 class="dz-item-title">{{f.title}}</h3>
+<p>{{f.body}}</p>
+<sc-if value="{{f.link}}" hint-placeholder-val="{{ true }}"><a href="#watch" onClick="{{f.go}}">see its events</a></sc-if>
+</div>
+</li>
+</sc-for>
+</ol>
+</wa-card>
+
+<section class="wa-stack wa-gap-s" aria-label="callers">
+<p class="dz-quiet wa-caption-m">the last 24 hours, most exchanges first</p>
+<div class="dz-tabs"><wa-tab-group>
+<wa-tab panel="subjects">by issuer and subject</wa-tab>
+<wa-tab panel="clients">by client address</wa-tab>
+<wa-tab-panel name="subjects">
+<div class="dz-table dz-table-lined dz-cols-subjects" role="table" aria-label="by issuer and subject">
+<div class="dz-tr dz-thead" role="row"><span role="columnheader">subject</span><span role="columnheader" class="dz-num">exchanges</span><span role="columnheader" class="dz-num">refused</span><span role="columnheader" class="dz-num">usually</span><span role="columnheader" class="dz-num">routes</span></div>
+<div class="dz-tbody" role="rowgroup">
+<sc-for list="{{subjects}}" as="s" hint-placeholder-count="6"><div class="dz-tr" role="row"><span role="rowheader" class="dz-code">{{s.name}}</span><span role="cell" class="dz-num">{{s.n}}</span><span role="cell" class="dz-num {{s.cls}}">{{s.refused}}</span><span role="cell" class="dz-num dz-quiet">{{s.usual}}</span><span role="cell" class="dz-num {{s.routesCls}}">{{s.routes}}</span></div></sc-for>
+</div>
+</div>
+</wa-tab-panel>
+<wa-tab-panel name="clients">
+<div class="dz-table dz-table-lined dz-cols-clients" role="table" aria-label="by client address">
+<div class="dz-tr dz-thead" role="row"><span role="columnheader">address</span><span role="columnheader" class="dz-num">exchanges</span><span role="columnheader" class="dz-num">refused</span><span role="columnheader" class="dz-num">usually</span></div>
+<div class="dz-tbody" role="rowgroup">
+<sc-for list="{{clients}}" as="s" hint-placeholder-count="4"><div class="dz-tr" role="row"><span role="rowheader" class="dz-code">{{s.name}}</span><span role="cell" class="dz-num">{{s.n}}</span><span role="cell" class="dz-num {{s.cls}}">{{s.refused}}</span><span role="cell" class="dz-num dz-quiet">{{s.usual}}</span></div></sc-for>
+</div>
+</div>
+</wa-tab-panel>
+</wa-tab-group></div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onGo":{"editor":null},"$preview":{"width":1920,"height":816}}'>
+class Component extends DCLogic {
+go(e, name) {
+if (this.props.onGo) {
+e?.preventDefault?.();
+this.props.onGo(name);
+}
+}
+renderVals() {
+const anomaly = '/_blob/a6971e3daaccbf5c7eea287fb5822ee9';
+const clear = '/_blob/8349fce849a8a70fa3ff62e5fea7eefc';
+const row = (name, n, refused, usual, routes, routesOff) => ({
+name, n, refused: refused + '%', usual: usual + '%', routes,
+cls: refused > usual * 2 ? 'dz-off' : '', routesCls: routesOff ? 'dz-off' : '',
+});
+return {
+flagged: [
+{ icon: anomaly, mark: 'anomaly', label: 'anomaly', link: true, go: (e) => this.go(e, 'watch'), title: 'okta:svc-crawler is sweeping route hosts', body: 'From [CLIENT ADDRESS 2], it tried 38 of 42 route hosts in 10 minutes at 11:52. It usually calls 2. Most were refused for scope.' },
+{ icon: anomaly, mark: 'anomaly', label: 'anomaly', link: true, go: (e) => this.go(e, 'watch'), title: 'typ JWT probing from one address', body: '[CLIENT ADDRESS] sent 2,400 tokens with typ JWT to entra routes in the last hour, usually about 10. A client built for the wrong token type, or probing.' },
+{ icon: clear, mark: 'clear', label: 'all clear', link: false, go: null, title: 'No alg probing', body: "No tokens with alg none, or with an algorithm an issuer doesn't pin, in 24 hours." },
+],
+subjects: [
+row('entra:svc-checkout', '1.62 M', 0.2, 0.2, '2'),
+row('entra:svc-stock', '1.18 M', 0.1, 0.1, '1'),
+row('okta:svc-reporting', '610 k', 0.9, 0.8, '2'),
+row('entra:svc-search', '540 k', 0.3, 0.3, '1'),
+row('okta:jdoe', '2,140', 3.8, 3, '3'),
+row('okta:svc-crawler', '1,640', 71, 1, '38, usually 2', true),
+],
+clients: [
+row('[CLIENT RANGE 1]', '3.9 M', 0.2, 0.2),
+row('[CLIENT RANGE 2]', '1.4 M', 0.8, 0.7),
+row('[CLIENT ADDRESS]', '2,460', 98, 1),
+row('[CLIENT ADDRESS 2]', '1,640', 71, 1),
+],
+};
+}
+}
+</script>
+</body>
+</html>

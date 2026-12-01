@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dzong filter</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/39acddfba950e0374907ed51eab2d3d6">
+<link rel="stylesheet" href="./dzong-wa.css">
+<script src="/_blob/21633b91e12da7ed68bc36dd54869711"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+</helmet>
+<div class="wa-theme-default wa-palette-default wa-brand-blue wa-dark dz-surface">
+<div class="dz-filter"><wa-drawer placement="top" label="{{label}}" light-dismiss ref="{{drawerRef}}">
+<div class="wa-stack wa-gap-l">
+<div class="wa-stack wa-gap-xs">
+<div class="dz-query"><wa-input label="Query" value="{{query}}" with-clear ref="{{inputRef}}"></wa-input></div>
+<span class="wa-caption-m dz-quiet">Compare a field with <span class="dz-code">=</span> or <span class="dz-code">!=</span>, where <span class="dz-code">*</span> matches any text. Join comparisons with <span class="dz-code">and</span>, <span class="dz-code">or</span> and <span class="dz-code">not</span>, and group them with parentheses.</span>
+</div>
+<div class="wa-grid wa-gap-xl dz-grid-drawer">
+<sc-if value="{{hasValues}}" hint-placeholder-val="{{ true }}">
+<section class="wa-stack wa-gap-xs" aria-label="{{valuesTitle}}">
+<h3 class="wa-heading-xs">{{valuesTitle}}</h3>
+<ul class="dz-suggest" role="listbox" aria-label="{{valuesTitle}}">
+<sc-for list="{{values}}" as="v" hint-placeholder-count="2"><li role="option" aria-selected="{{v.selected}}"><span class="dz-code">{{v.value}}</span><span class="dz-quiet">{{v.count}}</span></li></sc-for>
+</ul>
+<span class="wa-caption-s dz-quiet">up and down arrows to choose, tab to insert</span>
+</section>
+</sc-if>
+<section class="wa-stack wa-gap-xs" aria-label="your recent filters">
+<h3 class="wa-heading-xs">your recent filters</h3>
+<sc-for list="{{recent}}" as="q" hint-placeholder-count="3"><a href="#" class="dz-code" onClick="{{q.go}}">{{q.text}}</a></sc-for>
+</section>
+<section class="wa-stack wa-gap-xs" aria-label="fields">
+<h3 class="wa-heading-xs">fields</h3>
+<dl class="dz-fieldnames"><sc-for list="{{fields}}" as="f" hint-placeholder-count="5"><dt>{{f.name}}</dt><dd>{{f.meaning}}</dd></sc-for></dl>
+</section>
+</div>
+</div>
+<div slot="footer" class="wa-cluster wa-gap-s dz-actions">
+<wa-button appearance="plain" onClick="{{cancel}}">cancel</wa-button>
+<wa-button variant="brand" onClick="{{apply}}">apply filter</wa-button>
+</div>
+</wa-drawer></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"open":{"editor":"boolean","default":false},"label":{"editor":null},"query":{"editor":null},"values":{"editor":null},"valuesTitle":{"editor":null},"recent":{"editor":null},"fields":{"editor":null},"onApply":{"editor":null},"onClose":{"editor":null},"$preview":{"width":1400,"height":480}}'>
+class Component extends DCLogic {
+// The one filter: a drawer that slides down from the top, with the shared query language.
+// A page passes its own label, starting query, value suggestions, recent filters and fields.
+componentDidMount() {
+this.componentDidUpdate();
+}
+componentDidUpdate() {
+const open = !!this.props.open;
+if (this.drawerEl && this.drawerEl.open !== open) this.drawerEl.open = open;
+}
+renderVals() {
+const close = () => { if (this.props.onClose) this.props.onClose(); };
+const apply = (q) => { if (this.props.onApply) this.props.onApply(q); };
+const values = this.props.values || [];
+return {
+label: this.props.label || 'filter',
+query: this.props.query || '',
+hasValues: values.length > 0,
+valuesTitle: this.props.valuesTitle || '',
+values: values.map((v, i) => ({ value: v.value, count: v.count, selected: i === 0 ? 'true' : 'false' })),
+recent: (this.props.recent || []).map((text) => ({ text, go: (e) => { e?.preventDefault?.(); apply(text); } })),
+fields: this.props.fields || [],
+cancel: close,
+apply: () => apply(this.inputEl && this.inputEl.value ? this.inputEl.value : this.props.query || ''),
+inputRef: (el) => { this.inputEl = el; },
+drawerRef: (el) => {
+if (el && !el.dzWired) {
+el.dzWired = true;
+el.addEventListener('wa-after-hide', () => { if (this.props.open) close(); });
+}
+this.drawerEl = el;
+},
+};
+}
+}
+</script>
+</body>
+</html>
