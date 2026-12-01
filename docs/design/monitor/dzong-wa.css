@@ -132,7 +132,7 @@ body { margin: 0; background: var(--dz-surface); }
 .dz-line { inline-size: 100%; display: grid; column-gap: var(--wa-space-m); align-items: baseline; min-width: 0; }
 .dz-line > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dz-line > wa-icon { overflow: visible; align-self: start; }
-/* An outcome: a regular-weight mark in ink (check for minted, cross for refused), then the word. Never coloured. */
+/* An outcome: the solid all-clear mark for minted or the solid red cross for refused, with a white glyph like every signal mark, then the word in ink. */
 .dz-outcome { display: inline-flex; align-items: baseline; gap: var(--wa-space-xs); }
 .dz-outcome > wa-icon { align-self: center; color: var(--wa-color-text-normal); }
 .dz-line-events { grid-template-columns: 7rem 9rem 9rem 4.5rem minmax(0, 1fr) 5rem; }  /* time, outcome, route, issuer, detail, cache */
