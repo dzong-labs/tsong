@@ -129,6 +129,9 @@ body { margin: 0; background: var(--dz-surface); }
 .dz-fields-figures { grid-template-columns: minmax(0, 1fr) auto; }
 .dz-fields-figures dt { color: var(--wa-color-text-normal); }  /* labels in body type, like the other cards */
 .dz-fields-figures dd { text-align: end; font-variant-numeric: tabular-nums; }
+/* A figure with its trend: an arrow to the right of the number, up or down against the window before. Direction only, never good or bad, so it stays quiet. */
+.dz-figure { display: inline-flex; align-items: center; gap: var(--wa-space-xs); }
+.dz-trend { display: inline-flex; color: var(--wa-color-text-quiet); font-size: 0.85em; }
 .dz-fields-keys dt:not(:first-of-type) { color: var(--wa-color-text-normal); font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); }
 .dz-fields-keys dd:first-of-type { color: var(--wa-color-text-quiet); }
 

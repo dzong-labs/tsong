@@ -100,6 +100,7 @@ const icons = {
 alert: '/_blob/ab3164adec04b74355f79bd8080a032d',
 warning: '/_blob/541250f3eeefcb2b7972b49433a5389b',
 notice: '/_blob/a6971e3daaccbf5c7eea287fb5822ee9',
+anomaly: '/_blob/16bfecce1f9ea101f0651cb583d83a05',
 down: '/_blob/3c8e2c87e228b280b6ee39e337d58e7a',
 clear: '/_blob/8349fce849a8a70fa3ff62e5fea7eefc',
 };
@@ -150,7 +151,7 @@ panel('coming due', 'warning', 'warning', 'Nothing due in the next 30 days.', [
 item('Signing key rs256-2026-05 expires in 6 days', 'The only RS256 key; payments.test and legacy.test sign with it. No successor is published.', 'expires 2026-11-29', 'keys'),
 item('Scheduled maintenance', 'The admin listener restarts for [DURATION]. The gateway and token endpoint go on.', '[DATE]', 'status'),
 ]),
-panel('unusual activity', 'brand', 'notice', 'Nothing unusual in the last 24 hours.', [
+panel('unusual activity', 'brand', 'anomaly', 'Nothing unusual in the last 24 hours.', [
 item('okta:svc-crawler is sweeping route hosts', 'It called 38 of 42 route hosts in 10 minutes; it usually calls 2. 71% were refused for scope.', 'caller · today, 11:52', 'callers'),
 item('typ JWT refusals from one address', '[CLIENT ADDRESS] sent 2,400 tokens with typ JWT to entra routes in the last hour; usually about 10.', 'client address · the last hour', 'watch'),
 item('reports.test is refusing 1.9%', 'It usually refuses 0.6%. Most refusals are for a missing tsong audience.', 'route · today', 'routes'),
