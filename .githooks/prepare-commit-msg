@@ -1,9 +1,9 @@
 #!/bin/sh
-# Signs off each commit under the Developer Certificate of Origin
-# (https://developercertificate.org), as CONTRIBUTING.md requires: adds a
-# Signed-off-by line for the committer unless the message already has it.
+# Signs off under the Developer Certificate of Origin
+# (https://developercertificate.org), as CONTRIBUTING.md requires. It signs
+# as the committer, as git commit -s does: a patch's author certifies it
+# with their own line, which no one else can add for them.
 set -e
-name=$(git config user.name)
-email=$(git config user.email)
-git interpret-trailers --in-place --if-exists doNothing \
-  --trailer "Signed-off-by: $name <$email>" "$1"
+committer=$(git var GIT_COMMITTER_IDENT | sed 's/ [0-9]* [-+][0-9]*$//')
+git interpret-trailers --in-place --if-exists addIfDifferent \
+  --trailer "Signed-off-by: $committer" "$1"
