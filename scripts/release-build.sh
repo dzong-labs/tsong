@@ -12,5 +12,5 @@ cd "$(dirname "$0")/.."
 here="$(pwd)"
 cargo_home="${CARGO_HOME:-$HOME/.cargo}"
 RUSTFLAGS="--remap-path-prefix=$here=/build --remap-path-prefix=$cargo_home=/cargo" \
-  CFLAGS="-ffile-prefix-map=$here=/build" \
+  CFLAGS="-ffile-prefix-map=$here=/build -ffile-prefix-map=$cargo_home=/cargo" \
   cargo build --release --locked -p tsong
