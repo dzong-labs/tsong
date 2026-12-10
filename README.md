@@ -116,7 +116,7 @@ Before 1.0, a minor release can change the config or the API; only the latest re
 git config core.hooksPath .githooks
 ```
 
-Tsong runs on Linux, so mutation testing runs on Linux only: in CI on each pull request, or locally in podman with `scripts/linux.sh mutants --workspace`.
+Tsong runs on Linux, so mutation testing runs on Linux only: in CI on each pull request, or locally in podman with `scripts/linux.sh mutants --workspace`, which tests the lines changed since the branch left `origin/main`.
 
 Four fuzz targets under `fuzz/` cover the parsers that read hostile input: bearer tokens, config and bootstrap TOML, `X-Forwarded-For` and the token endpoint form. Each pull request fuzzes every target for 20 seconds, and the weekly workflow fuzzes each for ten minutes, runs the property tests with 100,000 cases, and checks that the release build is reproducible: `scripts/reproducible.sh` builds the binary twice, from two copies of the tree, and compares them bit for bit. It also measures branch coverage, which needs a nightly toolchain, and shows it in the run's summary. Locally, with a nightly toolchain and `cargo-fuzz`:
 
