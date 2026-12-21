@@ -23,10 +23,11 @@ exclude_re = [
     # allocator sees it, and the crates forbid the unsafe code a counting
     # allocator needs.
     'audit\.rs\b.*replace \* with [+/]$',
-    # Lowercasing gives the same ASCII letters as the table.
-    '''names\.rs\b.*delete match arm '\\u\{(0130|212A)\}' in ascii_case_mapping''',
-    # An endless iterator, so every name folded hangs.
-    'replace <impl Iterator for Folded>::next -> Option<char> with Some\(Default::default\(\)\)',
     # The index stalls or runs back, so decoding loops forever.
     'replace \+= with [-*]= in decoded_once',
+    # Every name is read both with and without checking continuation
+    # bytes, so swapping the two readings changes nothing.
+    'delete ! in sequence',
+    # A constant rest never shrinks, so decoding loops forever.
+    'replace sequence -> Option<\(u32, &\[u8\]\)> with Some\(\(\d, Vec::leak',
 ]

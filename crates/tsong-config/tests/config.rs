@@ -2259,9 +2259,77 @@ fn names_normalize_as_the_gateway_reads_them() {
             "\u{149}\u{1F0}\u{1E96}\u{1E97}\u{1E98}\u{1E99}\u{1E9A}",
             "njhtwya",
         ),
+        (
+            "\u{1D41A}\u{24B6}\u{AA}\u{BA}\u{1D43}\u{2090}\u{2075}",
+            "aaaoaa5",
+        ),
+        ("\u{1E9E}\u{1D6A4}\u{1F133}\u{33AF}", "ssidrads2"),
+        ("\u{1C4}\u{2163}\u{FF10}", "dziv0"),
         ("api key 2", "apikey2"),
         ("__", ""),
     ] {
         assert_eq!(normalize_name(name), normalized, "{name}");
+    }
+}
+
+#[test]
+fn a_nul_or_bracket_ends_a_name_however_written() {
+    use tsong_config::ends_name;
+    for c in ['\0', '[', '\u{FF3B}', '\u{FE47}'] {
+        assert!(ends_name(c), "{}", c.escape_unicode());
+    }
+    for c in ['a', ']', '_', '\u{FF3D}', '\u{2045}'] {
+        assert!(!ends_name(c), "{}", c.escape_unicode());
+    }
+}
+
+/// Every character, read by each case mapping or compatibility
+/// normalization a downstream could apply, or two of them in turn,
+/// folds to the ASCII letters and digits that reading gives, and ends a
+/// name when its decomposition holds a NUL or `[`.
+#[test]
+fn every_reading_of_a_character_as_ascii_is_its_fold() {
+    use icu_normalizer::DecomposingNormalizerBorrowed;
+    use tsong_config::{compatible_ascii, ends_name, normalize_name};
+    let nfkd = DecomposingNormalizerBorrowed::new_nfkd();
+    let mappings: [&dyn Fn(&str) -> String; 3] =
+        [&|s| s.to_lowercase(), &|s| s.to_uppercase(), &|s| {
+            nfkd.normalize(s).into_owned()
+        }];
+    let then: [&dyn Fn(&str) -> String; 4] =
+        [&|s| s.to_owned(), mappings[0], mappings[1], mappings[2]];
+    let ascii = |s: &str| -> String {
+        s.chars()
+            .filter(char::is_ascii_alphanumeric)
+            .map(|c| c.to_ascii_lowercase())
+            .collect()
+    };
+    for c in (char::MIN..=char::MAX).filter(|c| !c.is_ascii()) {
+        let code = c.escape_unicode();
+        let text = c.to_string();
+        assert_eq!(
+            ends_name(c),
+            nfkd.normalize(&text).contains(['\0', '[']),
+            "{code}"
+        );
+        let decomposed = nfkd.normalize(&text);
+        assert_eq!(
+            compatible_ascii(c).as_deref(),
+            Some(&*decomposed).filter(|ascii| ascii.is_ascii()),
+            "{code}"
+        );
+        let folded = normalize_name(&text);
+        let mut agrees = folded.is_empty();
+        for first in mappings {
+            let once = first(&text);
+            for second in then {
+                let reading = ascii(&second(&once));
+                if !reading.is_empty() {
+                    assert_eq!(folded, reading, "{code}");
+                    agrees = true;
+                }
+            }
+        }
+        assert!(agrees, "{code} folds to {folded}, which no reading gives");
     }
 }

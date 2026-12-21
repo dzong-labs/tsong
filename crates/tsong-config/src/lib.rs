@@ -32,7 +32,7 @@ pub use bootstrap::{
     Source,
 };
 pub use lint::Warnings;
-pub use names::{fold_name_char, normalize_name};
+pub use names::{compatible_ascii, ends_name, fold_name_char, normalize_name};
 pub use network::{allowed, client_ip};
 pub use parse::ParseError;
 pub use secret::{Scheme, SecretRef, SecretRefError};
