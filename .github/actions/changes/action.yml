@@ -8,7 +8,7 @@ inputs:
 
 outputs:
   changed:
-    description: "'true' when a changed path matches, or when the run isn't a pull request, a push or a merge queue check, or its changes can't be listed."
+    description: "'true' when a changed path matches, or when the run isn't a pull request or a push, or its changes can't be listed."
     value: ${{ steps.diff.outputs.changed }}
 
 runs:
@@ -19,13 +19,11 @@ runs:
     env:
       PATTERN: ${{ inputs.pattern }}
       EVENT: ${{ github.event_name }}
-      BASE_REF: ${{ github.base_ref || github.event.merge_group.base_ref }}
+      BASE_REF: ${{ github.base_ref }}
       BEFORE: ${{ github.event.before }}
     run: |
       case "$EVENT" in
-        # A queued group's parent can be the group ahead of it, which merges
-        # with it, so its changes count too.
-        pull_request|merge_group) range="origin/${BASE_REF#refs/heads/}...HEAD" ;;
+        pull_request) range="origin/$BASE_REF...HEAD" ;;
         push) range="$BEFORE..HEAD" ;;
         *) range= ;;
       esac
