@@ -15,3 +15,18 @@ cap_lints = true
 exclude_globs = [
     "crates/tsong-validate/src/testkit.rs",
 ]
+
+# Mutants no test can catch, or catch without hanging: a hang is a timeout,
+# which fails the job as a survivor does.
+exclude_re = [
+    # A buffer's capacity kept between batches: nothing outside the
+    # allocator sees it, and the crates forbid the unsafe code a counting
+    # allocator needs.
+    'audit\.rs\b.*replace \* with [+/]$',
+    # Lowercasing gives the same ASCII letters as the table.
+    '''names\.rs\b.*delete match arm '\\u\{(0130|212A)\}' in ascii_case_mapping''',
+    # An endless iterator, so every name folded hangs.
+    'replace <impl Iterator for Folded>::next -> Option<char> with Some\(Default::default\(\)\)',
+    # The index stalls or runs back, so decoding loops forever.
+    'replace \+= with [-*]= in decoded_once',
+]

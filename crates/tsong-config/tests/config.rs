@@ -2253,6 +2253,7 @@ fn names_normalize_as_the_gateway_reads_them() {
         ("PR\u{130}VATE_TOKEN", "privatetoken"),
         ("acce\u{DF}_token", "accesstoken"),
         ("\u{FB01}le\u{FB00}", "fileff"),
+        ("\u{FB02}\u{FB03}\u{FB04}", "flffiffl"),
         ("\u{FB05}\u{FB06}", "stst"),
         (
             "\u{149}\u{1F0}\u{1E96}\u{1E97}\u{1E98}\u{1E99}\u{1E9A}",

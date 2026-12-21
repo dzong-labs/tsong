@@ -136,6 +136,7 @@ mod tests {
             "%20access__token=x",
             "access_token%00x=1",
             "access_token[]=x",
+            "acc%E2%84ess_token[x=1",
             "access%5Btoken=x",
             "acce%C5%BF%C5%BF_to%E2%84%AAen=x",
             "access%255Ftoken=x",

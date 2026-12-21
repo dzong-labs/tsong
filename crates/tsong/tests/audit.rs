@@ -3,7 +3,7 @@
 
 use std::error::Error;
 use std::io::Write;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -15,6 +15,10 @@ type TestResult<T = ()> = Result<T, Box<dyn Error + Send + Sync>>;
 
 /// How long a test waits for the writer thread to reach its writer.
 const WAIT: Duration = Duration::from_secs(5);
+
+/// Far more than any test writes, so a write loop that never advances
+/// fails instead of filling memory.
+const MOST_WRITTEN: usize = 1 << 20;
 
 /// A writer that holds what it is given. Each write reports that it was
 /// entered, then waits for the gate to open.
@@ -57,10 +61,11 @@ impl Write for Gated {
         while !*open {
             open = changed.wait(open).unwrap_or_else(PoisonError::into_inner);
         }
-        self.written
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .extend_from_slice(bytes);
+        let mut written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
+        if written.len() + bytes.len() > MOST_WRITTEN {
+            return Err(std::io::ErrorKind::FileTooLarge.into());
+        }
+        written.extend_from_slice(bytes);
         Ok(bytes.len())
     }
 
@@ -106,19 +111,27 @@ fn a_full_queue_drops_and_counts_without_blocking() -> TestResult {
 fn shutdown_leaves_a_stuck_writer_behind_and_counts_what_it_never_wrote() -> TestResult {
     let (writer, entered) = Gated::new(false);
     let dropped = Counter::<u64>::default();
-    let queued = Queued::spawn(
+    let queued = Arc::new(Queued::spawn(
         writer.clone(),
         4,
         dropped.clone(),
         Duration::from_millis(50),
-    )?;
+    )?);
     queued.record("first".into());
     entered.recv_timeout(WAIT)?;
     queued.record("second".into());
     queued.record("third".into());
-    let started = Instant::now();
-    queued.close();
-    assert!(started.elapsed() < WAIT, "shutdown waited too long");
+    // On a thread of its own, so a close that waits for the writer fails
+    // the test rather than hanging it.
+    let (closed, closing) = mpsc::channel();
+    let closer = queued.clone();
+    std::thread::spawn(move || {
+        closer.close();
+        let _ = closed.send(());
+    });
+    closing
+        .recv_timeout(WAIT)
+        .map_err(|_| "shutdown waited for the stuck writer")?;
     assert_eq!(dropped.get(), 2, "the queued lines, not the one mid-write");
     queued.record("late".into());
     assert_eq!(dropped.get(), 3, "a line after closing is dropped");
@@ -171,6 +184,90 @@ fn dropping_never_waits_for_a_stuck_writer() -> TestResult {
     drop(queued);
     assert!(started.elapsed() < WAIT, "dropping waited for the writer");
     assert_eq!(dropped.get(), 0);
+    Ok(())
+}
+
+#[test]
+fn dropping_lets_the_writer_finish_and_end() -> TestResult {
+    let (writer, entered) = Gated::new(true);
+    let written = writer.written.clone();
+    let dropped = Counter::<u64>::default();
+    let queued = Queued::spawn(writer, 4, dropped.clone(), WAIT)?;
+    queued.record("first".into());
+    drop(queued);
+    // The writer's end drops its sender.
+    loop {
+        match entered.recv_timeout(WAIT) {
+            Ok(()) => {}
+            Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Timeout) => return Err("the writer never ended".into()),
+        }
+    }
+    assert_eq!(
+        *written.lock().unwrap_or_else(PoisonError::into_inner),
+        b"first\n"
+    );
+    assert_eq!(dropped.get(), 0);
+    Ok(())
+}
+
+/// A writer whose first write fails with `kind` before taking a byte,
+/// and which takes everything after that.
+struct FailsOnce {
+    gated: Gated,
+    kind: Option<std::io::ErrorKind>,
+}
+
+impl FailsOnce {
+    fn new(kind: std::io::ErrorKind) -> (Self, Gated) {
+        let (gated, _) = Gated::new(true);
+        let writer = Self {
+            gated: gated.clone(),
+            kind: Some(kind),
+        };
+        (writer, gated)
+    }
+}
+
+impl Write for FailsOnce {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        match self.kind.take() {
+            Some(kind) => Err(kind.into()),
+            None => self.gated.write(bytes),
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn an_interrupted_write_is_retried() -> TestResult {
+    let (writer, gated) = FailsOnce::new(std::io::ErrorKind::Interrupted);
+    let dropped = Counter::<u64>::default();
+    let queued = Queued::spawn(writer, 16, dropped.clone(), WAIT)?;
+    queued.record("first".into());
+    queued.close();
+    assert_eq!(gated.lines()?, ["first"]);
+    assert_eq!(dropped.get(), 0);
+    Ok(())
+}
+
+#[test]
+fn a_write_that_fails_before_any_byte_leaves_no_broken_line() -> TestResult {
+    let (writer, gated) = FailsOnce::new(std::io::ErrorKind::BrokenPipe);
+    let dropped = Counter::<u64>::default();
+    let queued = Queued::spawn(writer, 16, dropped.clone(), WAIT)?;
+    queued.record("lost".into());
+    let deadline = Instant::now() + WAIT;
+    while dropped.get() < 1 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    queued.record("kept".into());
+    queued.close();
+    assert_eq!(dropped.get(), 1);
+    assert_eq!(gated.lines()?, ["kept"]);
     Ok(())
 }
 
