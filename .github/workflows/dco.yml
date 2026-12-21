@@ -4,7 +4,9 @@ name: DCO
 # the Developer Certificate of Origin, as CONTRIBUTING.md requires. It runs
 # on every pull request, whatever it changes. A bot can't certify the DCO,
 # so on a pull request GitHub says Dependabot opened, Dependabot's own
-# commits are exempt; anyone else's commits on it are still checked.
+# commits are exempt; anyone else's commits on it are still checked. In the
+# merge queue the check only reports success: the pull request's commits
+# passed it before they could be queued.
 on:
   pull_request:
     branches: [ "main" ]
@@ -17,12 +19,11 @@ jobs:
   dco:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - if: github.event_name == 'pull_request'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
         persist-credentials: false
-    # A pull request reaches the merge queue only after passing here; the
-    # queue's commit is GitHub's. The job still runs so the check reports.
     - name: Every commit is signed off by its author
       if: github.event_name == 'pull_request'
       env:
