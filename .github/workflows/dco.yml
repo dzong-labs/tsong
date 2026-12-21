@@ -8,6 +8,8 @@ name: DCO
 on:
   pull_request:
     branches: [ "main" ]
+  merge_group:
+    types: [ checks_requested ]
 
 permissions: read-all
 
@@ -19,7 +21,10 @@ jobs:
       with:
         fetch-depth: 0
         persist-credentials: false
+    # A pull request reaches the merge queue only after passing here; the
+    # queue's commit is GitHub's. The job still runs so the check reports.
     - name: Every commit is signed off by its author
+      if: github.event_name == 'pull_request'
       env:
         BASE: ${{ github.base_ref }}
         HEAD: ${{ github.event.pull_request.head.sha }}
