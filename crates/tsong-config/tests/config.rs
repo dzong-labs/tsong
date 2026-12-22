@@ -2142,3 +2142,194 @@ fn a_literal_star_in_a_token_is_never_admitted() -> TestResult {
     assert_eq!(Policy::default().refusal(&["a", ANY]), Some(Refusal::Any));
     Ok(())
 }
+
+#[test]
+fn credential_names_default_and_may_be_set() -> TestResult {
+    let config = Config::from_toml(&minimal())?;
+    assert_eq!(
+        config.gateway.refused_query_params,
+        ["private_token", "job_token", "api_key"]
+    );
+    assert_eq!(
+        config.gateway.refused_headers,
+        ["PRIVATE-TOKEN", "JOB-TOKEN", "X-API-Key"]
+    );
+    let text = minimal().replace(
+        "[gateway.cache]",
+        "refused_query_params = [\"sig\"]\nrefused_headers = [\"X-Session\"]\n\n[gateway.cache]",
+    );
+    let config = Config::from_toml(&text)?;
+    assert_eq!(config.gateway.refused_query_params, ["sig"]);
+    assert_eq!(config.gateway.refused_headers, ["X-Session"]);
+    // With access_token always refused, an empty list only drops the rest.
+    let text = minimal().replace(
+        "[gateway.cache]",
+        "refused_query_params = []\n\n[gateway.cache]",
+    );
+    assert!(
+        Config::from_toml(&text)?
+            .gateway
+            .refused_query_params
+            .is_empty()
+    );
+    Ok(())
+}
+
+#[test]
+fn credential_names_that_would_turn_the_check_off_or_never_match_are_refused() -> TestResult {
+    for (lists, problem) in [
+        (
+            "refused_query_params = [\"__\"]",
+            "gateway.refused_query_params has \"__\", which has no letters or digits",
+        ),
+        (
+            "refused_headers = []",
+            "gateway.refused_headers is empty; leave it unset for the defaults",
+        ),
+        (
+            "refused_headers = [\"X API Key\"]",
+            "gateway.refused_headers has \"X API Key\", which isn't a header name",
+        ),
+        (
+            "refused_headers = [\"\"]",
+            "gateway.refused_headers has \"\", which isn't a header name",
+        ),
+        (
+            "refused_headers = [\"Authorization\"]",
+            "gateway.refused_headers may not hold Authorization, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"proxy-authorization\"]",
+            "gateway.refused_headers may not hold proxy-authorization, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"Proxy_Authorization\"]",
+            "gateway.refused_headers may not hold Proxy_Authorization, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"AUTHORIZATION\"]",
+            "gateway.refused_headers may not hold AUTHORIZATION, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"host\"]",
+            "gateway.refused_headers may not hold host, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"X_Request_Id\"]",
+            "gateway.refused_headers may not hold X_Request_Id, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"traceparent\"]",
+            "gateway.refused_headers may not hold traceparent, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"Forwarded\"]",
+            "gateway.refused_headers may not hold Forwarded, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"X_Forwarded_Host\"]",
+            "gateway.refused_headers may not hold X_Forwarded_Host, which the gateway reads, sets or strips itself",
+        ),
+        (
+            "refused_headers = [\"--\"]",
+            "gateway.refused_headers has \"--\", which has no letters or digits",
+        ),
+    ] {
+        let text = minimal().replace("[gateway.cache]", &format!("{lists}\n\n[gateway.cache]"));
+        assert_eq!(problems(&text)?, [problem], "{lists}");
+    }
+    Ok(())
+}
+
+#[test]
+fn names_normalize_as_the_gateway_reads_them() {
+    use tsong_config::normalize_name;
+    for (name, normalized) in [
+        ("access_token", "accesstoken"),
+        ("ACCESS.Token", "accesstoken"),
+        ("acce\u{17F}s-to\u{212A}en", "accesstoken"),
+        ("\u{FF21}ccess\u{FF3F}token", "accesstoken"),
+        ("pr\u{131}vate_token", "privatetoken"),
+        ("PR\u{130}VATE_TOKEN", "privatetoken"),
+        ("acce\u{DF}_token", "accesstoken"),
+        ("\u{FB01}le\u{FB00}", "fileff"),
+        ("\u{FB02}\u{FB03}\u{FB04}", "flffiffl"),
+        ("\u{FB05}\u{FB06}", "stst"),
+        (
+            "\u{149}\u{1F0}\u{1E96}\u{1E97}\u{1E98}\u{1E99}\u{1E9A}",
+            "njhtwya",
+        ),
+        (
+            "\u{1D41A}\u{24B6}\u{AA}\u{BA}\u{1D43}\u{2090}\u{2075}",
+            "aaaoaa5",
+        ),
+        ("\u{1E9E}\u{1D6A4}\u{1F133}\u{33AF}", "ssidrads2"),
+        ("\u{1C4}\u{2163}\u{FF10}", "dziv0"),
+        ("api key 2", "apikey2"),
+        ("__", ""),
+    ] {
+        assert_eq!(normalize_name(name), normalized, "{name}");
+    }
+}
+
+#[test]
+fn a_nul_or_bracket_ends_a_name_however_written() {
+    use tsong_config::ends_name;
+    for c in ['\0', '[', '\u{FF3B}', '\u{FE47}'] {
+        assert!(ends_name(c), "{}", c.escape_unicode());
+    }
+    for c in ['a', ']', '_', '\u{FF3D}', '\u{2045}'] {
+        assert!(!ends_name(c), "{}", c.escape_unicode());
+    }
+}
+
+/// Every character, read by each case mapping or compatibility
+/// normalization a downstream could apply, or two of them in turn,
+/// folds to the ASCII letters and digits that reading gives, and ends a
+/// name when its decomposition holds a NUL or `[`.
+#[test]
+fn every_reading_of_a_character_as_ascii_is_its_fold() {
+    use icu_normalizer::DecomposingNormalizerBorrowed;
+    use tsong_config::{compatible_ascii, ends_name, normalize_name};
+    let nfkd = DecomposingNormalizerBorrowed::new_nfkd();
+    let mappings: [&dyn Fn(&str) -> String; 3] =
+        [&|s| s.to_lowercase(), &|s| s.to_uppercase(), &|s| {
+            nfkd.normalize(s).into_owned()
+        }];
+    let then: [&dyn Fn(&str) -> String; 4] =
+        [&|s| s.to_owned(), mappings[0], mappings[1], mappings[2]];
+    let ascii = |s: &str| -> String {
+        s.chars()
+            .filter(char::is_ascii_alphanumeric)
+            .map(|c| c.to_ascii_lowercase())
+            .collect()
+    };
+    for c in (char::MIN..=char::MAX).filter(|c| !c.is_ascii()) {
+        let code = c.escape_unicode();
+        let text = c.to_string();
+        assert_eq!(
+            ends_name(c),
+            nfkd.normalize(&text).contains(['\0', '[']),
+            "{code}"
+        );
+        let decomposed = nfkd.normalize(&text);
+        assert_eq!(
+            compatible_ascii(c).as_deref(),
+            Some(&*decomposed).filter(|ascii| ascii.is_ascii()),
+            "{code}"
+        );
+        let folded = normalize_name(&text);
+        let mut agrees = folded.is_empty();
+        for first in mappings {
+            let once = first(&text);
+            for second in then {
+                let reading = ascii(&second(&once));
+                if !reading.is_empty() {
+                    assert_eq!(folded, reading, "{code}");
+                    agrees = true;
+                }
+            }
+        }
+        assert!(agrees, "{code} folds to {folded}, which no reading gives");
+    }
+}

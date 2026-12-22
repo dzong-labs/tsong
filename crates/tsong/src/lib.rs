@@ -4,11 +4,14 @@
 
 pub mod admin;
 pub mod allow;
+pub mod audit;
 pub mod reload;
 pub mod state;
 pub mod telemetry;
 
+use std::fmt;
 use std::future::Future;
+use std::io::Write;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
@@ -19,14 +22,15 @@ use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tsong_clock::{Clock, SystemClock};
 use tsong_config::{
-    Bootstrap, BootstrapError, ConfigError, ConfigStore, FileStore, Source, Warnings,
+    AuditWriter, Bootstrap, BootstrapError, ConfigError, ConfigStore, FileStore, Source, Warnings,
 };
 use tsong_gateway::GatewayError;
 use tsong_keys::{KeyError, KeySet};
 use tsong_secrets::Secrets;
 use tsong_validate::{HttpFetcher, JwksFetcher};
 
-use crate::reload::{Audit, Lines, Reloader};
+use crate::audit::Queued;
+use crate::reload::{Audit, Reloader};
 use crate::state::State;
 use crate::telemetry::{Metrics, ObservedFetcher};
 
@@ -54,10 +58,41 @@ pub enum Error {
     Warnings(Warnings),
     #[error("serving: {0}")]
     Io(#[from] std::io::Error),
+    #[error("starting the audit writer: {0}")]
+    Audit(std::io::Error),
+}
+
+/// The addresses `serve` listens on, once every listener is bound: the
+/// ports the system chose, for a listener configured on port 0.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Listening {
+    pub issuer: SocketAddr,
+    pub gateway: SocketAddr,
+    pub admin: Option<SocketAddr>,
+    pub health: Option<SocketAddr>,
+}
+
+impl fmt::Display for Listening {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "listening: issuer {}, gateway {}",
+            self.issuer, self.gateway
+        )?;
+        if let Some(admin) = self.admin {
+            write!(f, ", admin {admin}")?;
+        }
+        if let Some(health) = self.health {
+            write!(f, ", health {health}")?;
+        }
+        Ok(())
+    }
 }
 
 /// Runs the command for its arguments, without the program name, and
-/// returns what to print.
+/// returns what to print on stdout. `serve` returns nothing: its stdout
+/// carries only audit lines, and a stuck audit writer may still hold it.
+/// It reports where it listens on stderr instead.
 pub async fn run(args: impl IntoIterator<Item = String>) -> Result<String, Error> {
     let args: Vec<_> = args.into_iter().collect();
     match args.as_slice() {
@@ -66,8 +101,11 @@ pub async fn run(args: impl IntoIterator<Item = String>) -> Result<String, Error
             check(Path::new(path), true).await
         }
         [command, path] if command == "serve" => {
-            serve_until(Path::new(path), shutdown_signal()).await?;
-            Ok("stopped".into())
+            serve_until(Path::new(path), shutdown_signal(), |listening| {
+                let _ = writeln!(std::io::stderr(), "{listening}");
+            })
+            .await?;
+            Ok(String::new())
         }
         _ => Err(Error::Usage),
     }
@@ -96,16 +134,62 @@ pub async fn check(path: &Path, deny_warnings: bool) -> Result<String, Error> {
 /// Serves Tsong for the bootstrap file at `path` until `shutdown`
 /// completes: the issuer on `issuer.listen`, the gateway on
 /// `gateway.listen`, and the admin and health listeners when the
-/// bootstrap file has them. The config is read once.
+/// bootstrap file has them. The config is read once. `listening` hears
+/// where, once every listener is bound.
 pub async fn serve_until(
     path: &Path,
     shutdown: impl Future<Output = ()> + Send + 'static,
+    listening: impl FnOnce(Listening) + Send,
 ) -> Result<(), Error> {
     let bootstrap = Bootstrap::load(path)?;
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-    let store = store(&bootstrap.source);
     let metrics = Arc::new(Metrics::default());
-    let audit: Arc<dyn Audit> = Arc::new(Lines::new(std::io::stdout()));
+    let settings = bootstrap.audit.clone();
+    audited(&metrics, &settings, |audit| {
+        serve_with(
+            bootstrap,
+            clock,
+            metrics.clone(),
+            audit,
+            shutdown,
+            listening,
+        )
+    })
+    .await
+}
+
+/// Runs `serve` with an audit writer on stdout, then closes the writer
+/// off the async workers, since closing waits on its thread.
+async fn audited<F: Future<Output = Result<(), Error>>>(
+    metrics: &Metrics,
+    settings: &AuditWriter,
+    serve: impl FnOnce(Arc<dyn Audit>) -> F,
+) -> Result<(), Error> {
+    let queued = Arc::new(
+        Queued::spawn(
+            std::io::stdout(),
+            settings.queue,
+            metrics.audit_dropped.clone(),
+            settings.shutdown,
+        )
+        .map_err(Error::Audit)?,
+    );
+    let served = serve(queued.clone()).await;
+    let _ = tokio::task::spawn_blocking(move || queued.close()).await;
+    served
+}
+
+/// Serves Tsong for `bootstrap` until `shutdown` completes, auditing to
+/// `audit`: the listeners and servers `serve_until` names.
+async fn serve_with(
+    bootstrap: Bootstrap,
+    clock: Arc<dyn Clock>,
+    metrics: Arc<Metrics>,
+    audit: Arc<dyn Audit>,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+    listening: impl FnOnce(Listening),
+) -> Result<(), Error> {
+    let store = store(&bootstrap.source);
     let fetcher: Arc<dyn JwksFetcher> = Arc::new(ObservedFetcher::new(
         HttpFetcher::default(),
         metrics.jwks_failures.clone(),
@@ -153,6 +237,18 @@ pub async fn serve_until(
     };
     let issuer_listener = TcpListener::bind(issuer_address).await?;
     let gateway_listener = TcpListener::bind(gateway_address).await?;
+    let address = |server: &Option<(TcpListener, axum::Router)>| {
+        server
+            .as_ref()
+            .map(|(listener, _)| listener.local_addr())
+            .transpose()
+    };
+    listening(Listening {
+        issuer: issuer_listener.local_addr()?,
+        gateway: gateway_listener.local_addr()?,
+        admin: address(&admin)?,
+        health: address(&health)?,
+    });
     // The config is loaded and every listener is bound.
     ready.store(true, Ordering::Release);
 

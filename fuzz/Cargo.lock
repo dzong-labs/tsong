@@ -1795,6 +1795,7 @@ version = "0.1.0"
 name = "tsong-config"
 version = "0.1.0"
 dependencies = [
+ "icu_normalizer",
  "ipnet",
  "serde",
  "sha2",

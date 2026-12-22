@@ -2206,6 +2206,7 @@ dependencies = [
 name = "tsong-config"
 version = "0.1.0"
 dependencies = [
+ "icu_normalizer",
  "ipnet",
  "proptest",
  "serde",

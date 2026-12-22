@@ -1,11 +1,16 @@
 mod common;
 
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-use common::{TestResult, config_on, free_port, write_key};
+use common::{TestResult, config_on, write_key};
 use serde_json::{Value, json};
+use tokio::io::AsyncBufReadExt;
+use tokio::sync::oneshot;
+use tokio::task::JoinHandle;
+use tsong::Listening;
 
 /// A config in `dir` with the issuer on `port`, with its key file unless
 /// `with_key` is false.
@@ -58,16 +63,67 @@ fn failure<T: std::fmt::Debug>(result: Result<T, tsong::Error>) -> TestResult<ts
     }
 }
 
-/// The issuer's discovery document on `port`, once it answers.
-async fn discovery(port: u16) -> TestResult<Value> {
-    let url = format!("http://127.0.0.1:{port}/.well-known/openid-configuration");
-    for _ in 0..50 {
-        if let Ok(response) = reqwest::get(&url).await {
-            return Ok(response.json().await?);
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
+/// How long a step may take before the test fails rather than hangs: a
+/// guard against a regression, not a budget a slow machine can exceed.
+const HANG: Duration = Duration::from_secs(60);
+
+/// The issuer's discovery document, from `issuer`.
+async fn discovery(issuer: SocketAddr) -> TestResult<Value> {
+    let url = format!("http://{issuer}/.well-known/openid-configuration");
+    Ok(reqwest::get(&url).await?.json().await?)
+}
+
+/// Serves the bootstrap file at `path` until the returned sender sends
+/// or drops, once every listener is bound, and where they listen.
+async fn serving(
+    path: PathBuf,
+) -> TestResult<(
+    Listening,
+    oneshot::Sender<()>,
+    JoinHandle<Result<(), tsong::Error>>,
+)> {
+    let (stop, stopped) = oneshot::channel::<()>();
+    let (bound, listening) = oneshot::channel();
+    let server = tokio::spawn(async move {
+        tsong::serve_until(
+            &path,
+            async {
+                let _ = stopped.await;
+            },
+            |listening| {
+                let _ = bound.send(listening);
+            },
+        )
+        .await
+    });
+    match listening.await {
+        Ok(listening) => Ok((listening, stop, server)),
+        Err(_) => Err(format!("the server never listened: {:?}", server.await?).into()),
     }
-    Err(format!("the issuer never answered on port {port}").into())
+}
+
+/// Runs the binary on the bootstrap file at `path`, with stdout piped,
+/// and the issuer's address from the line it writes on stderr once it
+/// listens.
+async fn spawn_binary(path: &Path) -> TestResult<(tokio::process::Child, SocketAddr)> {
+    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_tsong"))
+        .args(args("serve", path))
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()?;
+    let stderr = child.stderr.take().ok_or("no stderr")?;
+    let mut lines = tokio::io::BufReader::new(stderr).lines();
+    let line = tokio::time::timeout(HANG, lines.next_line())
+        .await??
+        .ok_or("the server exited before it listened")?;
+    // Kept open, so a later error message doesn't die of a broken pipe.
+    tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
+    let issuer = line
+        .strip_prefix("listening: issuer ")
+        .and_then(|rest| rest.split(',').next())
+        .ok_or_else(|| format!("not a listening line: {line}"))?;
+    Ok((child, issuer.parse()?))
 }
 
 #[tokio::test]
@@ -165,7 +221,7 @@ async fn check_and_serve_report_a_bad_config() -> TestResult {
         &boot,
         "[source]\nstore = \"file\"\npath = \"missing.toml\"\n",
     )?;
-    let error = failure(tsong::serve_until(&boot, async {}).await)?;
+    let error = failure(tsong::serve_until(&boot, async {}, |_| {}).await)?;
     assert!(matches!(error, tsong::Error::Config(_)));
     Ok(())
 }
@@ -174,7 +230,7 @@ async fn check_and_serve_report_a_bad_config() -> TestResult {
 async fn serve_reports_a_missing_key() -> TestResult {
     let dir = tempfile::tempdir()?;
     let path = write_config(dir.path(), 0, false)?;
-    let error = failure(tsong::serve_until(&boot(&path), async {}).await)?;
+    let error = failure(tsong::serve_until(&boot(&path), async {}, |_| {}).await)?;
     assert!(matches!(error, tsong::Error::Key(_)));
     Ok(())
 }
@@ -184,10 +240,10 @@ async fn serve_reports_an_address_in_use() -> TestResult {
     let taken = std::net::TcpListener::bind("127.0.0.1:0")?;
     let dir = tempfile::tempdir()?;
     let path = write_config(dir.path(), taken.local_addr()?.port(), true)?;
-    let error = failure(tsong::serve_until(&boot(&path), async {}).await)?;
+    let error = failure(tsong::serve_until(&boot(&path), async {}, |_| {}).await)?;
     assert!(error.to_string().starts_with("serving: "), "{error}");
     let gateway = write_config_with(dir.path(), 0, taken.local_addr()?.port(), true, "")?;
-    let error = failure(tsong::serve_until(&boot(&gateway), async {}).await)?;
+    let error = failure(tsong::serve_until(&boot(&gateway), async {}, |_| {}).await)?;
     assert!(error.to_string().starts_with("serving: "), "{error}");
     Ok(())
 }
@@ -209,15 +265,11 @@ async fn anything_else_is_a_usage_error() -> TestResult {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn serve_keeps_running_until_signalled() -> TestResult {
-    let port = free_port()?;
     let dir = tempfile::tempdir()?;
-    let path = write_config(dir.path(), port, true)?;
-    let server = tokio::spawn(tsong::run(args("serve", &boot(&path))));
-    let answered = discovery(port).await;
-    let still_running = !server.is_finished();
-    server.abort();
-    answered?;
-    assert!(still_running);
+    let path = write_config(dir.path(), 0, true)?;
+    let (mut child, issuer) = spawn_binary(&boot(&path)).await?;
+    discovery(issuer).await?;
+    assert!(child.try_wait()?.is_none());
     Ok(())
 }
 
@@ -226,15 +278,10 @@ async fn serve_keeps_running_until_signalled() -> TestResult {
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 async fn sigterm_stops_the_server() -> TestResult {
-    let port = free_port()?;
     let dir = tempfile::tempdir()?;
-    let path = write_config(dir.path(), port, true)?;
-    let child = tokio::process::Command::new(env!("CARGO_BIN_EXE_tsong"))
-        .args(args("serve", &boot(&path)))
-        .stdout(std::process::Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()?;
-    discovery(port).await?;
+    let path = write_config(dir.path(), 0, true)?;
+    let (child, issuer) = spawn_binary(&boot(&path)).await?;
+    discovery(issuer).await?;
     let pid = child.id().ok_or("the server already exited")?;
     let killed = std::process::Command::new("kill")
         .args(["-TERM", &pid.to_string()])
@@ -242,47 +289,40 @@ async fn sigterm_stops_the_server() -> TestResult {
     assert!(killed.success());
     let output = tokio::time::timeout(Duration::from_secs(10), child.wait_with_output()).await??;
     assert!(output.status.success(), "{output:?}");
-    // Audit lines come first on stdout; the last line is the report.
+    // Stdout carries audit lines only: serve prints no report there.
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert_eq!(stdout.lines().last(), Some("stopped"), "{stdout}");
-    Ok(())
-}
-
-/// The gateway's answer on `port` for a host with no route, once it
-/// answers.
-async fn gateway_status(port: u16) -> TestResult<u16> {
-    let url = format!("http://127.0.0.1:{port}/");
-    for _ in 0..50 {
-        if let Ok(response) = reqwest::get(&url).await {
-            return Ok(response.status().as_u16());
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
+    let mut events = Vec::new();
+    for line in stdout.lines() {
+        let line: serde_json::Value = serde_json::from_str(line)?;
+        events.push(line.get("event").cloned());
     }
-    Err(format!("the gateway never answered on port {port}").into())
+    // The first load is audited, so at least that line came through.
+    assert!(
+        events.contains(&Some(serde_json::json!("config_reload"))),
+        "{stdout}"
+    );
+    Ok(())
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn serve_runs_the_issuer_and_gateway_until_shut_down() -> TestResult {
-    let port = free_port()?;
-    let gateway_port = free_port()?;
     let dir = tempfile::tempdir()?;
-    let path = write_config_with(dir.path(), port, gateway_port, true, "")?;
-    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
-    let server = tokio::spawn(async move {
-        tsong::serve_until(&boot(&path), async {
-            let _ = stopped.await;
-        })
-        .await
-    });
+    let path = write_config(dir.path(), 0, true)?;
+    let (listening, stop, server) = serving(boot(&path)).await?;
+    assert_eq!(listening.admin, None);
+    assert_eq!(listening.health, None);
+    assert_ne!(listening.issuer.port(), 0);
+    assert_ne!(listening.gateway.port(), 0);
 
-    let discovery = discovery(port).await?;
+    let discovery = discovery(listening.issuer).await?;
     assert_eq!(
         discovery.get("issuer"),
         Some(&json!("https://tsong.example.com"))
     );
-    assert_eq!(gateway_status(gateway_port).await?, 404);
+    let unrouted = reqwest::get(format!("http://{}/", listening.gateway)).await?;
+    assert_eq!(unrouted.status().as_u16(), 404);
     let token = reqwest::Client::new()
-        .post(format!("http://127.0.0.1:{port}/token"))
+        .post(format!("http://{}/token", listening.issuer))
         .form(&[("grant_type", "password")])
         .send()
         .await?;
@@ -295,80 +335,73 @@ async fn serve_runs_the_issuer_and_gateway_until_shut_down() -> TestResult {
     Ok(())
 }
 
-/// GETs `url` once it answers, and returns its status and JSON body.
+/// GETs `url`, and returns its status and JSON body.
 async fn get_json(url: &str) -> TestResult<(u16, Value)> {
-    let mut last = String::new();
-    for _ in 0..100 {
-        match reqwest::get(url).await {
-            Ok(response) => return Ok((response.status().as_u16(), response.json().await?)),
-            Err(error) => last = error.to_string(),
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    Err(format!("{url} never answered: {last}").into())
+    let response = reqwest::get(url).await?;
+    Ok((response.status().as_u16(), response.json().await?))
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn serve_runs_the_admin_and_health_listeners_and_drains() -> TestResult {
-    let port = free_port()?;
-    let admin = free_port()?;
-    let health = free_port()?;
     let dir = tempfile::tempdir()?;
-    let path = write_config(dir.path(), port, true)?;
+    let path = write_config(dir.path(), 0, true)?;
     let bootstrap = boot(&path);
     std::fs::write(
         &bootstrap,
-        format!(
-            r#"[source]
+        r#"[source]
 store = "file"
 path = "tsong.toml"
 
 [admin]
-listen = "127.0.0.1:{admin}"
+listen = "127.0.0.1:0"
 
 [health]
-listen = "127.0.0.1:{health}"
+listen = "127.0.0.1:0"
 allow = ["127.0.0.0/8"]
 drain = "00:00:05"
-"#
-        ),
+"#,
     )?;
-    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
-    let server = tokio::spawn(async move {
-        tsong::serve_until(&bootstrap, async {
-            let _ = stopped.await;
-        })
-        .await
-    });
+    let (listening, stop, server) = serving(bootstrap).await?;
+    let admin = listening.admin.ok_or("no admin listener")?;
+    let health = listening.health.ok_or("no health listener")?;
+    assert_eq!(
+        listening.to_string(),
+        format!(
+            "listening: issuer {}, gateway {}, admin {admin}, health {health}",
+            listening.issuer, listening.gateway
+        )
+    );
 
-    let (code, status) = get_json(&format!("http://127.0.0.1:{admin}/status")).await?;
+    let (code, status) = get_json(&format!("http://{admin}/status")).await?;
     assert_eq!(code, 200);
     assert_eq!(status.get("reloads"), Some(&json!(1)));
     assert_eq!(status.get("failed_reloads"), Some(&json!(0)));
     assert_eq!(status.get("tip_rejected"), Some(&json!(false)));
-    let metrics = reqwest::get(format!("http://127.0.0.1:{admin}/metrics")).await?;
+    let metrics = reqwest::get(format!("http://{admin}/metrics")).await?;
     assert_eq!(metrics.status().as_u16(), 200);
     let metrics = metrics.text().await?;
     assert!(
         metrics.contains("tsong_config_last_fetch_timestamp_seconds"),
         "{metrics}"
     );
-    let live = format!("http://127.0.0.1:{health}/health/live");
+    let live = format!("http://{health}/health/live");
     assert_eq!(get_json(&live).await?, (200, json!({ "live": true })));
-    let ready = format!("http://127.0.0.1:{health}/health/ready");
+    let ready = format!("http://{health}/health/ready");
     assert_eq!(get_json(&ready).await?, (200, json!({ "ready": true })));
 
     // On shutdown, readiness fails while the listeners stay open to drain.
     stop.send(()).map_err(|()| "the server stopped early")?;
-    let mut answer = None;
-    for _ in 0..100 {
-        answer = Some(get_json(&ready).await?);
-        if answer.as_ref().map(|(code, _)| *code) != Some(200) {
-            break;
+    let answer = tokio::time::timeout(HANG, async {
+        loop {
+            let answer = get_json(&ready).await?;
+            if answer.0 != 200 {
+                return TestResult::Ok(answer);
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
         }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    assert_eq!(answer, Some((503, json!({ "ready": false }))));
+    })
+    .await??;
+    assert_eq!(answer, (503, json!({ "ready": false })));
     assert!(
         !server.is_finished(),
         "the listeners closed before the drain"

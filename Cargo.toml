@@ -14,6 +14,7 @@ base64 = "0.23.1"
 futures-util = { version = "0.3.34", default-features = false }
 getrandom = "0.4.3"
 http-body-util = "0.1.5"
+icu_normalizer = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 ipnet = { version = "2.12.2", features = ["serde"] }
 jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs"] }
 moka = { version = "0.12.16", features = ["future"] }
