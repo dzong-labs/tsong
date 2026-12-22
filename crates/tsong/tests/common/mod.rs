@@ -21,12 +21,6 @@ pub fn write_key(dir: &Path) -> TestResult<PathBuf> {
     Ok(path)
 }
 
-/// A port nothing listens on, at the moment it is chosen.
-pub fn free_port() -> TestResult<u16> {
-    let free = std::net::TcpListener::bind("127.0.0.1:0")?;
-    Ok(free.local_addr()?.port())
-}
-
 /// A route on `host` allowing `scopes`.
 pub fn route(name: &str, host: &str, scopes: &str) -> String {
     format!(
