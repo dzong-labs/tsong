@@ -5,9 +5,9 @@ changes, such as "Expire trusted issuers' keys and renew them on a schedule".
 
 ## What and why
 
-<!-- What this changes, and why. For anything larger than a small fix, link the issue where the design was agreed. -->
+<!-- What this changes, and why. For anything larger than a small fix, link the issue where the design was agreed. Name the issue this implements on the Fixes line, or write Fixes N/A. -->
 
-Closes #
+Fixes #
 
 ## Checklist
 
