@@ -23,8 +23,10 @@ for commit in $commits; do
   if [ "${DEPENDABOT_PR:-}" = true ] && [ "$author" = "$dependabot" ]; then
     continue
   fi
-  if ! git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$commit" |
-      grep -Fxq "$author"; then
+  # Read whole first: grep -q can exit early, and under pipefail git's
+  # SIGPIPE would report a signed commit as unsigned.
+  signers=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$commit")
+  if ! grep -Fxq "$author" <<< "$signers"; then
     echo "$(git log -1 --format='%h %s' "$commit"): no Signed-off-by: $author"
     unsigned=1
   fi

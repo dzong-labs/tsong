@@ -1,12 +1,14 @@
 name: Dependabot auto-merge
-on: pull_request
+on:
+  pull_request:
+    branches: [ "main" ]
 
 # Read-only unless a job asks for more.
 permissions: read-all
 
 jobs:
   auto-merge:
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     # Turning on auto-merge needs write access to the pull request and to
     # the contents it merges into.
