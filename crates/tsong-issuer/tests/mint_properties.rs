@@ -22,6 +22,10 @@ const HELD: [&str; 4] = ["orders.read", "orders.write", "billing.read", "admin"]
 const ALLOWED: [&str; 3] = ["orders.read", "orders.write", "billing.read"];
 const REQUIRED: [&str; 2] = ["orders.read", "billing.read"];
 
+/// Marks a value as the subject token's. No base64url string, such as a
+/// random `jti`, holds a colon, so none passes for one.
+const INBOUND: &str = "in:";
+
 fn config() -> ProptestConfig {
     ProptestConfig {
         failure_persistence: Some(Box::new(FileFailurePersistence::Direct(
@@ -171,19 +175,19 @@ proptest! {
             changes.insert(name.into(), Value::Null);
         }
         for (name, value) in &extra {
-            changes.insert((*name).into(), json!(format!("in-{value}")));
+            changes.insert((*name).into(), json!(format!("{INBOUND}{value}")));
         }
         let response = exchange("orders.test", Value::Object(changes), None)?
             .map_err(|error| TestCaseError::fail(error.to_string()))?;
         let minted = payload(&response.access_token)?;
         for (name, value) in &minted {
             prop_assert!(may_carry(name), "minted {name}");
-            let from_subject = value.as_str().is_some_and(|text| text.starts_with("in-"));
+            let from_subject = value.as_str().is_some_and(|text| text.starts_with(INBOUND));
             let mapped = ["email", "groups", "user"].contains(&name.as_str());
             prop_assert!(!from_subject || mapped, "{name} = {value} came from the subject token");
         }
         for (copied, from) in [("email", "email"), ("groups", "groups"), ("user", "uid")] {
-            let inbound = extra.get(from).map(|value| json!(format!("in-{value}")));
+            let inbound = extra.get(from).map(|value| json!(format!("{INBOUND}{value}")));
             prop_assert_eq!(minted.get(copied).cloned(), inbound);
         }
     }
